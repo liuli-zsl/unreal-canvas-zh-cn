@@ -1008,6 +1008,7 @@ var filterFields = new Map(Object.entries({
   kind: ["Kind", "种类"],
   outputType: ["Type", "类型"],
   id: ["ID", "ID"],
+  "sys:runReport": ["Run report", "运行报告"],
   "sys:prompt": ["Prompt", "提示词"],
   "sys:negativePrompt": ["Negative", "负面提示词"],
   "sys:duration": ["Run time", "运行耗时"],
@@ -6353,6 +6354,36 @@ function translateV1Settings(el, field, source, node) {
   return modelRow(el, field, source, node);
 }
 
+// src/v1-filters.ts
+var cardFilters = /* @__PURE__ */ new Map([
+  ["For review", ["for_review", "待审阅"]],
+  ["No status", ["none", "无状态"]],
+  ["File", ["file", "文件"]],
+  ["No media", ["none", "无媒体"]],
+  ["No team", ["none", "无团队"]],
+  ["Unknown", ["unknown", "未知"]],
+  ["Untagged", ["none", "无标签"]],
+  ["Unrated", ["none", "未评分"]]
+]);
+var modelFilters = /* @__PURE__ */ new Map([
+  ["Approved", ["Approved", "已批准"]],
+  ["Limited Use", ["Limited Use", "限制使用"]],
+  ["Unreviewed", ["Unreviewed", "未审阅"]],
+  ["Blocked", ["Blocked", "已阻止"]],
+  ["Local", ["local", "本地"]]
+]);
+function translateFilterOption(el, field, source) {
+  const button = field === "text" && el.classList.contains("ue-menu-label") ? el.parentElement : field === "aria-label" && el.classList.contains("ue-menu-item") ? el : void 0;
+  if (!button?.matches('.nodrag.nowheel[role="dialog"] > .ue-menu > div > button.ue-menu-item')) return;
+  const dialog = button.closest('[role="dialog"]')?.getAttribute("aria-label");
+  const model = dialog === "模型筛选" || dialog === "Model filters";
+  if (!model && !["筛选卡片", "Filter cards", "Filter media", "筛选媒体"].includes(dialog ?? "")) return;
+  const key = renderedFiber(button)?.key;
+  const pair = (model ? modelFilters : cardFilters).get(source);
+  if (pair) return pair[0] === key ? pair[1] : null;
+  if (!model && /^[1-5]★ \(avg\)$/.test(source) && source[0] === key) return source[0] + "★（平均）";
+}
+
 // src/v1-workspace.ts
 var kinds2 = new Map(Object.entries({
   Image: "图像",
@@ -6368,7 +6399,7 @@ var panels = new Map(Object.entries({
   Library: "资源库",
   Inspector: "检查器",
   Toolbox: "工具箱",
-  Operations: "操作"
+  Operations: "操作记录"
 }));
 var actions = /* @__PURE__ */ new Map([
   ["create-menu", ["Add to Canvas", "添加到画布"]],
@@ -6379,6 +6410,24 @@ var actions = /* @__PURE__ */ new Map([
   ["create-text-card", ["Text card", "文本卡片"]],
   ["create-recipe-video_to_animation", ["Video to Animation", "视频转动画"]],
   ["import-file", ["Import file…", "导入文件…"]],
+  ["card-rerun", ["Run", "运行"]],
+  ["create-deck", ["Frame (collapsed)", "框架（折叠）"]],
+  ["copy-to-workflow-graph", ["Graph (Copy to)", "复制到新节点图"]],
+  ["multi-create-subcanvas", ["Graph (Move to)", "移入新节点图"]],
+  ["add-comment", ["Add comment", "添加评论"]],
+  ["duplicate-graph", ["Duplicate graph", "复制节点图"]],
+  ["frame-rename", ["Rename", "重命名"]],
+  ["frame-color", ["Color…", "颜色…"]],
+  ["frame-collapse", ["Collapse frame", "折叠框架"]],
+  ["frame-layout-structured", ["Structured", "规整布局"]],
+  ["frame-layout-freeform", ["Freeform", "自由布局"]],
+  ["frame-freeform-options", ["Freeform layout options", "自由布局选项"]],
+  ["frame-layout-options", ["Structured Layout options", "规整布局选项"]],
+  ["frame-add-frame", ["Add frame", "添加框架"]],
+  ["frame-delete", ["Delete frame", "删除框架"]],
+  ["frame-layout-reset", ["Reset Freeform layout", "重置自由布局"]],
+  ["frame-tidy", ["Tidy cards into grid", "将卡片整理成网格"]],
+  ["collapse-to-menu", ["Collapse to", "折叠为"]],
   ["delete-cards", ["Delete", "删除"]]
 ]);
 for (const [name, zh] of kinds2) {
@@ -6386,6 +6435,17 @@ for (const [name, zh] of kinds2) {
   actions.set(id, [name, zh]);
   actions.set(id + ":direct", ["Generate " + name, "生成" + zh]);
 }
+actions.set("shelf:custom:direct", ["Choose a script", "选择脚本"]);
+var actionHints = /* @__PURE__ */ new Map([
+  ["#49:575cbf2ebd1e1427", ["focused-adjust", "需要已有结果的图像或视频卡片才能调整。"]],
+  ["#62:016d612c6e8c5126", ["create-deck", "请选择至少两张卡片，或一张有多个版本的卡片。"]],
+  ["#69:c8ec072e046393f1", ["copy-to-workflow-graph", "将所选卡片复制到新节点图，原卡片保留在画布上。"]],
+  ["#72:a843d98f89810d8e", ["duplicate-graph", "将节点图复制到不带输出的新卡片，便于编辑和生成。"]],
+  ["#48:43d537894c3b2ebc", ["frame-add-frame", "在当前框架的最后一张卡片之后添加一个嵌套框架。"]],
+  ["#26:d4c351723096306a", ["frame-collapse", "将卡组收起为一张卡片。"]],
+  ["#31:59e7f96c304eb1c9", ["frame-tidy", "框架中至少需要两张卡片。"]],
+  [copyKey("Frame has no cards inside"), ["frame-layout-reset", "框架内没有卡片。"]]
+]);
 var options = /* @__PURE__ */ new Map([
   ["layout", ["Layout", "布局"]],
   ["none", ["No saved layouts yet", "尚未保存布局"]],
@@ -6406,6 +6466,11 @@ function layoutOption(button, source) {
   }
 }
 function focusedAction(el, field, source, readCanvas) {
+  if ((field === "title" || field === "data-title-tip") && el.matches("button.focused-context-action")) {
+    const hint = actionHints.get(copyKey(source));
+    if (hint && getRenderedMenuAction(el)?.id === hint[0]) return hint[1];
+  }
+  if (field === "text" && source === "Needs 2+ cards or versions" && el.matches("button.focused-context-action > .ue-menu-count") && getRenderedMenuAction(el.parentElement)?.id === "create-deck") return "至少需要两张卡片或两个版本";
   const pin = field !== "text" && el.matches(".focused-context-row > button[aria-pressed]") && /^(Unpin|Pin) (.+)$/s.exec(source);
   let button;
   if (pin || field === "aria-label" && el.matches("button.focused-context-action")) button = el;
@@ -6425,6 +6490,19 @@ function focusedAction(el, field, source, readCanvas) {
   return name;
 }
 function translateV1Workspace(el, field, source, node, readCanvas) {
+  if (field === "text" && el.matches('.app-shell > div > div[role="dialog"]:is([aria-label="Save this schema?"],[aria-label="保存此定义？"]) > [role="group"] > div > section > div > div > div > div > div')) {
+    const summary = /^(Settings it shows|Inputs it takes|Uploads inputs first, as) \((\d+)\)$/.exec(source);
+    if (summary) {
+      const prefix = summary[1] === "Settings it shows" ? "显示的设置" : summary[1] === "Inputs it takes" ? "接受的输入" : "预先上传输入的格式";
+      return prefix + "（" + summary[2] + "）";
+    }
+  }
+  if (field === "aria-label" && el.matches(".frame-color-picker .frame-color-presets > button") && /^Preset #[a-f0-9]{6}$/i.test(source)) return "预设颜色 " + source.slice(7);
+  if ((field === "title" || field === "data-title-tip") && el.matches(".merlin-panel-context.merlin-rail-heading-target")) {
+    const name = el.querySelector(".merlin-rail-heading-name")?.textContent;
+    if (name && source === name + " · Text Input") return name + " · 文本输入";
+    if (name && source === name + " · Frame") return name + " · 框架";
+  }
   if (field === "text" && source === "View" && el.matches('body > [role="tooltip"] > div > div > div:first-child') && ["Switch, save or reset the panel layout", "切换、保存或重置面板布局"].includes(el.nextElementSibling?.textContent ?? "")) return "视图";
   if (field === "text" && source.startsWith("Close ") && el.matches('body > [role="tooltip"] > div > div > div')) {
     const label2 = "关闭 " + source.slice(6);
@@ -6586,7 +6664,8 @@ function localize(doc, dictionary2, readCanvas) {
     } else if (english && element.closest(".agent-chat-message")) {
       if (isAgentChatChrome(element, field)) translated = translateAgentChat(element, field, english, node);
     } else if (english && (candidates || splitMessage || english === "(" || /[A-Za-z]/.test(english))) {
-      translated = translateV1Workspace(element, field, english, node, readCanvas);
+      translated = translateFilterOption(element, field, english);
+      if (translated === void 0) translated = translateV1Workspace(element, field, english, node, readCanvas);
       if (translated === void 0) translated = translateV1Settings(element, field, english, node);
       if (translated === void 0) translated = translateSetupFlow(element, field, english);
       if (translated === void 0) translated = translateAgentSettings(element, field, english, node);
@@ -6626,9 +6705,10 @@ function localize(doc, dictionary2, readCanvas) {
       const providerLabel = field === "text" && element.matches(
         '.setup-flow-credentials .credential-row-label > .credential-row-text > div,.model-provider-row[data-model-provider="local"] > .model-provider-connections > .credential-row > .credential-row-label'
       );
+      const cardRename = (field === "title" || field === "data-title-tip" || field === "aria-label") && element.matches(".canvas-card-body > .canvas-card-header > div > .nopan > span") && english === element.textContent + " — Double-click to rename";
       const deckAction = field === "aria-label" && element.matches(".canvas-card-header button.canvas-card-deck-action");
       const emptyTextInputHint = field === "text" && english === "Double-click to edit" && translated === "双击编辑" && element.matches(".text-input-rich[data-merlin-text-surface] > span:only-child") && !element.closest("[contenteditable]");
-      if (english === packageName || modelName || element.matches('[data-testid="provider-icon"]') || element.closest(".agent-model-name") && !(field === "text" && english && translateAgentModelPlaceholder(element, english)) || element.closest(toolboxScriptNameSelector) && !toolboxScriptName || element.closest(protectedContent) && !emptyTextInputHint && !providerLabel && !deckAction || element.closest(".merlin-canvas-tab") && !tabAction || field === "text" && element.closest(editableContent + ',option[value="custom"]')) translated = void 0;
+      if (english === packageName || modelName || element.matches('[data-testid="provider-icon"]') || element.closest(".agent-model-name") && !(field === "text" && english && translateAgentModelPlaceholder(element, english)) || element.closest(toolboxScriptNameSelector) && !toolboxScriptName || element.closest(protectedContent) && !emptyTextInputHint && !providerLabel && !deckAction && !cardRename || element.closest(".merlin-canvas-tab") && !tabAction || field === "text" && element.closest(editableContent + ',option[value="custom"]')) translated = void 0;
     }
     if (translated && original && english) {
       const start = original.indexOf(english);
@@ -6703,6 +6783,7 @@ function isSettingsSearchMessage(element) {
   return (first === searchMessageStart || first === searchMessageStartZh) && (last === searchMessageEndZh || !!last && copyId(last) === searchEndId);
 }
 function translateDynamic(element, field, english) {
+  if ((field === "title" || field === "data-title-tip" || field === "aria-label") && english.endsWith(" — Double-click to rename") && element.matches(".canvas-card-body > .canvas-card-header > div > .nopan > span") && english === element.textContent + " — Double-click to rename") return element.textContent + " — 双击重命名";
   if (isTabCloseAttribute(element, field) && english.startsWith("Close ")) return "关闭 " + english.slice(6);
   if (field === "title" && element.matches(".merlin-inspector-panel span[title]")) {
     const copyHint = /\n\n\(right-click to copy\)$/.exec(english);
@@ -14674,6 +14755,411 @@ var v1_menus_default = [
   }
 ];
 
+// src/locales/v1-details.json
+var v1_details_default = [
+  {
+    selector: ".focused-context-menu .focused-context-section",
+    fields: [
+      "aria-label"
+    ],
+    entries: {
+      "Change this card": "更改此卡片",
+      "Frame options": "框架选项",
+      Layout: "布局"
+    }
+  },
+  {
+    selector: ".focused-context-menu .focused-context-section > .ue-menu-heading",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Change this card": "更改此卡片",
+      "Frame options": "框架选项",
+      Layout: "布局"
+    }
+  },
+  {
+    selector: ".frame-color-picker .frame-color-title,.frame-color-picker button.frame-color-custom-toggle",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Frame color": "框架颜色",
+      "Custom color…": "自定义颜色…"
+    }
+  },
+  {
+    selector: 'body > div[role="dialog"] > div[role="group"]:has(> button[role="menuitemradio"])',
+    fields: [
+      "aria-label"
+    ],
+    entries: {
+      Layout: "布局"
+    }
+  },
+  {
+    selector: ".focused-context-flyout > div > div > div > span",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Card scale": "卡片缩放",
+      Spacing: "间距"
+    }
+  },
+  {
+    selector: ".focused-context-flyout > div > div > input",
+    fields: [
+      "aria-label"
+    ],
+    entries: {
+      "Card scale (%)": "卡片缩放（%）",
+      "Spacing (px)": "间距（像素）"
+    }
+  },
+  {
+    selector: ".canvas-card-toolbar .canvas-card-actions > button.node-header-btn",
+    fields: [
+      "aria-label",
+      "title",
+      "data-title-tip"
+    ],
+    entries: {
+      "Open graph (I)": "打开节点图（I）"
+    }
+  },
+  {
+    selector: ".merlin-rail-heading-target > .merlin-rail-heading-kind",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Text Input": "文本输入"
+    }
+  },
+  {
+    selector: ".merlin-scripts-create-kinds .merlin-scripts-create-copy > .ue-menu-detail",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "#100:617a1108e17b7fda": "在编辑器中用 Python 调用 Unreal Canvas 操作，例如 unrealcanvas.generate_image 和 unrealcanvas.op。"
+    }
+  },
+  {
+    selector: ".media-library .ui-empty-state > :is(strong,p)",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Nothing archived": "暂无归档卡片",
+      "#204:1be48c92c9309949": "删除带有生成结果、文本或编辑内容的卡片时，卡片会归档到此处。恢复后，节点图、输出和输入都会回到删除前的状态。"
+    }
+  },
+  {
+    selector: ".media-library .merlin-panel-tool-row .ue-menu.nokey.nodrag > div > button.ue-menu-item > .ue-menu-label",
+    fields: [
+      "text"
+    ],
+    entries: {
+      Person: "人员",
+      Age: "时间",
+      Votes: "投票"
+    }
+  },
+  {
+    selector: 'body > div.nodrag.nowheel[role="dialog"] > .ue-menu > .ue-menu-note',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "#71:5237174157bd198e": "尚未保存筛选条件。请在“自定义筛选…”中创建并命名。"
+    }
+  },
+  {
+    selector: '[role="dialog"]:is([aria-label="About Unreal Canvas"],[aria-label="关于 Unreal Canvas"]) > div > div > div > div > div',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "(not set)": "（未设置）"
+    }
+  },
+  {
+    selector: ".tips-dialog-list > article.tips-dialog-entry > p",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "#132:626103355a0737c3": "选中至少两张卡片，选择“整理 → 自动对齐”，即可将它们等距排成一行。撤销可恢复原位置。",
+      "#229:978e2841c788c90d": "移动卡片或调整大小时，卡片会对齐附近的边缘和中心。按住 Shift 可暂时关闭卡片间的对齐，网格吸附仍有效。可在“偏好设置 → 网格与对齐”中选择吸附方式。",
+      "#217:2fe5079c7335ee71": "规整布局按框架宽度自动换行。加宽框架，每行就能放下更多卡片。将卡片拖出框架可自由放置。节点图内的普通框架始终使用自由布局。",
+      "#212:1b95f0b2effc5c5a": "在展开查看器的“层级”面板中，按住 Shift 并点击另一张卡片即可对比。继续添加卡片可组成网格。直接点击卡片可单独查看，框架中固定的封面保持不变。",
+      "#276:57ad146595171064": "将文本卡片拖入工具架的提示词框或节点图、脚本的文本框，也可在框内用 @ 选择卡片。引用的文本会随源卡片更新。拖动引用块可调整顺序，移除引用块会保留源卡片。"
+    }
+  },
+  {
+    selector: ".settings-window-body main .settings-group-body > div > div",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "#48:4be16e411c94a9bc": "暂无媒体服务商。添加服务商后，它支持的媒体类型会显示在这里。"
+    }
+  },
+  {
+    selector: ".model-route-advanced > p.model-definition-hint",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Built-in definition.": "内置定义。",
+      "No account check": "无需检查账号"
+    }
+  },
+  {
+    selector: ".settings-window-body .model-definition-actions button",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Customise definition…": "自定义此定义…",
+      "Open in model": "在模型中打开"
+    }
+  },
+  {
+    selector: ".settings-window-body main .model-definition-toolbar > :is(button,strong,h3)",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Back to models": "返回模型列表",
+      "Definition files": "定义文件",
+      "Add custom route": "添加自定义路由"
+    }
+  },
+  {
+    selector: '.settings-window-body main div[role="dialog"]:has(> .model-definition-toolbar),.model-author-tabs[role="tablist"]',
+    fields: [
+      "aria-label"
+    ],
+    entries: {
+      "Add custom route": "添加自定义路由",
+      "Create definition method": "定义创建方式"
+    }
+  },
+  {
+    selector: '.settings-window-body main > div > div:has(> .model-definition-toolbar) > div[role="region"]',
+    fields: [
+      "aria-label"
+    ],
+    entries: {
+      "Definition files table": "定义文件列表"
+    }
+  },
+  {
+    selector: ".settings-window-body main > div > div:has(> .model-definition-toolbar) > div > p",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "#103:3d61bd0362dbef9f": "在这里添加、自定义、编辑或重置模型路由，以及相关服务或工作进程的定义。请选择"
+    }
+  },
+  {
+    selector: ".settings-window-body main > div > div:has(> .model-definition-toolbar) > div > div > button.ui-btn",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Add custom route…": "添加自定义路由…"
+    }
+  },
+  {
+    selector: '.settings-window-body main div[role="region"]:is([aria-label="Definition files table"],[aria-label="定义文件列表"]) > div > div > span',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "No account check": "无需检查账号"
+    }
+  },
+  {
+    selector: '.nodrag.nowheel[role="dialog"]:is([aria-label="Model filters"],[aria-label="模型筛选"]) > .ue-menu > button.ue-menu-item',
+    fields: [
+      "aria-label"
+    ],
+    entries: {
+      "Filter by approval status": "按审批状态筛选",
+      "Filter by provider": "按服务商筛选",
+      "Pinned only": "仅显示已置顶的模型",
+      "Added by you only": "仅显示你添加的模型"
+    }
+  },
+  {
+    selector: '.nodrag.nowheel[role="dialog"]:is([aria-label="Model filters"],[aria-label="模型筛选"]) > .ue-menu > button.ue-menu-item[role="switch"]',
+    fields: [
+      "title",
+      "data-title-tip"
+    ],
+    entries: {
+      "#48:a624ea0efd0cb04f": "只显示已在模型选择器中置顶的模型。",
+      "#144:9b55d3fe49d44d0e": "只显示保存为个人定义的模型，打开模型可将其移除。从服务商目录添加的模型，请在对应目录中移除。"
+    }
+  },
+  {
+    selector: '.nodrag.nowheel[role="dialog"]:is([aria-label="Model filters"],[aria-label="模型筛选"]) > .ue-menu > button.ue-menu-item > .ue-menu-label',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Approval status": "审批状态",
+      Provider: "服务商",
+      "Pinned only": "仅显示已置顶的模型",
+      "Added by you only": "仅显示你添加的模型"
+    }
+  },
+  {
+    selector: '[role="dialog"]:is([aria-label="Custom filter" i],[aria-label="自定义筛选"]) > div > button',
+    fields: [
+      "title",
+      "data-title-tip"
+    ],
+    entries: {
+      "Close (Esc)": "关闭（Esc）"
+    }
+  },
+  {
+    selector: '.settings-window-body main ul:is([aria-label="What an extension can add"],[aria-label="扩展可添加的内容"]) > li > div',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "#397:74c4a75f377fc5b5": "自定义页面可放在左右侧栏、底部停靠区、浮动窗口中或铺满窗口。页面可以读取所选内容和画布，搜索资源库、导入文件并添加标签，将图片放到卡片上，设置、移动、分组和运行卡片，跟踪变更，保存自身数据并调用你指定的网络服务。",
+      "#488:274405c4df2f8138": "在展开视图和卡片中添加调色等图片编辑工具。工具可显示预览和控件，由页面或 Python 渲染修改。应用后会保留原图，自带图片的卡片会变成包含前后版本的框架。之后可重做或移除修改。也可仅在图片或视频上绘制波形图等叠加内容。",
+      "Card types": "卡片类型",
+      "#562:d47fe31f99fa456f": "在一个 JavaScript 文件中定义卡片的输入输出、绘制、检查器选项及运行行为，还能添加结果查看器、处理拖入的文件和跟踪运行。启用后可在插入菜单和节点图面板找到卡片。代码在应用内执行，除非从可信目录安装，否则无论“运行前询问”如何设置，都需要先批准。草稿也需要批准一次。",
+      "File types and value types": "文件类型和值类型",
+      "#52:73771804408065e4": "为文件类型指定名称，例如将点云类型用于",
+      "#288:12d144e3aa07f0c5": "文件。资源库可显示并筛选该类型，分享画布时会复制标为媒体的文件。值类型用于描述卡片间传递的数据。两类都可用作节点图输入输出和自定义卡片引脚的类型。",
+      "#267:018443c6abb3bac5": "在卡片的“编辑 → 发送到”菜单中添加处理图片或网格模型的本机程序，如 Krita 或工作室工具。在“设置 → 外部路径”中选择程序，扩展负责传递文件，每次保存都会同步回画布。",
+      "#250:06f4231f0db3ca68": "定义各停靠区中应用面板和扩展面板的位置、打开状态和区域宽度，例如底部显示时间线，右侧显示查看器。用户可从顶栏的“视图 → 布局”中选择。",
+      "Models and sign-in": "模型与登录",
+      "#411:77073267a1464c1b": "用独立的 JSON 文件定义卡片可选模型、运行模型的服务商和所需的登录方式或 API 密钥。“设置 → 服务商”中输入的密钥仅发送到该扩展自身模型的运行地址，不会替换其他服务商的配置。此功能不执行代码。已安装的扩展可访问公网地址。访问本机或内网地址需要扩展先声明（",
+      ") and you approve it on its row.": "），并由你在对应行批准。"
+    }
+  },
+  {
+    selector: '.app-shell > div > div[role="dialog"]:has(> div > h3)',
+    fields: [
+      "aria-label"
+    ],
+    entries: {
+      "Save this schema?": "保存此定义？"
+    }
+  },
+  {
+    selector: '.app-shell > div > div[role="dialog"]:is([aria-label="Save this schema?"],[aria-label="保存此定义？"]) > div > :is(h3,div,button)',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Save this schema?": "保存此定义？",
+      "#41:edb731b8c34bcbc9": "这是你对当前已加载定义的修改。",
+      "#40:42c0ac37ec6d8aac": "在此处确认保存后，修改才会写入磁盘。",
+      Discard: "放弃",
+      "Save to user schemas": "保存到用户定义"
+    }
+  },
+  {
+    selector: '.app-shell > div > div[role="dialog"]:is([aria-label="Save this schema?"],[aria-label="保存此定义？"]) > [role="group"]',
+    fields: [
+      "aria-label"
+    ],
+    entries: {
+      "What it adds": "将添加的内容"
+    }
+  },
+  {
+    selector: '.app-shell > div > div[role="dialog"]:is([aria-label="Save this schema?"],[aria-label="保存此定义？"]) > [role="group"] > div > section,.app-shell > div > div[role="dialog"]:is([aria-label="Save this schema?"],[aria-label="保存此定义？"]) > [role="group"] > div > section > div > h4',
+    fields: [
+      "text",
+      "aria-label"
+    ],
+    entries: {
+      "Model route": "模型路由"
+    }
+  },
+  {
+    selector: '.app-shell > div > div[role="dialog"]:is([aria-label="Save this schema?"],[aria-label="保存此定义？"]) > [role="group"] > div > section > div > span',
+    fields: [
+      "text"
+    ],
+    entries: {
+      Validates: "验证通过"
+    }
+  },
+  {
+    selector: '.app-shell > div > div[role="dialog"]:is([aria-label="Save this schema?"],[aria-label="保存此定义？"]) > [role="group"] > div > section > div > div > div,.app-shell > div > div[role="dialog"]:is([aria-label="Save this schema?"],[aria-label="保存此定义？"]) > [role="group"] > div > section > div > div > div > div > div',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "#90:57e92c03d47d1600": "模型路由决定卡片的模型列表中显示哪些模型以及如何运行这些模型。",
+      "Name in the Model list": "模型列表中的名称",
+      Id: "标识符",
+      Replaces: "替换项",
+      "#96:fb3e23ca2e402736": "已加载的模型路由中有相同标识符。保存后，所有使用原路由的地方都会改用此路由。",
+      "The one loaded now is": "当前加载的定义来源",
+      "Model it runs": "运行的模型",
+      "Listed in": "显示位置",
+      "#74:56dfc1fc45b6cb3b": "在“设置 → 服务商”中配置指定的凭据后，此模型才会显示在列表中。",
+      "Under the heading": "所属分组",
+      "Sends each run to": "任务发送至",
+      "#75:f3f31e83fb6ec4d8": "这里列出接收请求的站点，完整地址见下方 JSON。",
+      "Asks for the result at": "结果查询地址",
+      "#37:fc0170f99632a414": "服务商响应中指定的地址",
+      "#102:9005e4c2fcf366ca": "如果响应中的地址与任务发送地址不属于同一站点，运行将被拒绝。",
+      Credential: "凭据",
+      "#54:1227dc1473fa3f3a": "发送到上述地址的请求会携带此凭据。",
+      "Downloads results as": "结果下载格式",
+      Returns: "返回内容",
+      "What it can do": "可执行的操作",
+      "Fields this summary leaves out": "摘要中未列出的字段",
+      "Read them in the JSON below.": "请在下方 JSON 中查看这些字段。"
+    }
+  },
+  {
+    selector: ".merlin-app-bar button.merlin-new-canvas-tab",
+    fields: [
+      "aria-label"
+    ],
+    entries: {
+      "All open canvases": "所有已打开的画布"
+    }
+  },
+  {
+    selector: ".merlin-app-bar button.merlin-new-canvas-tab",
+    fields: [
+      "aria-description"
+    ],
+    entries: {
+      "#39:d3d32c895f10f23b": "切换到任意已打开的画布，包括当前未显示的标签页"
+    }
+  },
+  {
+    selector: 'body > [role="tooltip"] > div > div > div',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "All open canvases": "所有已打开的画布",
+      "#39:d3d32c895f10f23b": "切换到任意已打开的画布，包括当前未显示的标签页"
+    }
+  }
+];
+
 // src/dictionary.ts
 var dictionary = [
   ...v1_canvas_settings_default,
@@ -14681,6 +15167,7 @@ var dictionary = [
   ...v1_setup_flow_default,
   ...v1_workspace_default,
   ...v1_menus_default,
+  ...v1_details_default,
   ...canvas_1_default,
   ...agent_session_default,
   ...editor_connection_default,
@@ -14705,7 +15192,7 @@ var dictionary = [
 var manifest_default = {
   id: "unreal-canvas-zh-cn",
   name: "Unreal Canvas 简体中文",
-  version: "0.2.15",
+  version: "0.2.16",
   apiVersion: 1,
   namespaces: [
     "canvaszh"

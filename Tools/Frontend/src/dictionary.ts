@@ -21,6 +21,7 @@ import v1Models from './locales/v1-model-settings.json';
 import setupFlow from './locales/v1-setup-flow.json';
 import v1Workspace from './locales/v1-workspace.json';
 import v1Menus from './locales/v1-menus.json';
+import v1Details from './locales/v1-details.json';
 
-export const dictionary = [...v1Settings, ...v1Models, ...setupFlow, ...v1Workspace, ...v1Menus,
+export const dictionary = [...v1Settings, ...v1Models, ...setupFlow, ...v1Workspace, ...v1Menus, ...v1Details,
   ...canvas1, ...agentSession, ...editorConnection, ...panelDetails, ...mediaDetails, ...canvasActions, ...panelActions, ...settingsPreview2, ...settingsActions, ...shelfActions, ...generation, ...editors, ...scriptAuthoring, ...viewers, ...menus, ...panels, ...settings, ...base];

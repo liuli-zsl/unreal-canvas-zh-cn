@@ -1,4 +1,5 @@
 import type { ReadonlyCanvasState } from '@merlin/plugin-api';
+import { copyKey } from './copy-id';
 import { builtinGraphName } from './generation';
 import { renderedFiber } from './host-fiber';
 import { getRenderedMenuAction } from './menu-dynamic';
@@ -7,7 +8,7 @@ const kinds = new Map(Object.entries({
   Image: '图像', Video: '视频', Audio: '音频', Text: '文本', Mesh: '网格模型', Splat: '高斯泼溅', Other: '其他',
 }));
 const panels = new Map(Object.entries({
-  Agents: '智能体', Library: '资源库', Inspector: '检查器', Toolbox: '工具箱', Operations: '操作',
+  Agents: '智能体', Library: '资源库', Inspector: '检查器', Toolbox: '工具箱', Operations: '操作记录',
 }));
 const actions = new Map<string, [string, string]>([
   ['create-menu', ['Add to Canvas', '添加到画布']],
@@ -18,6 +19,24 @@ const actions = new Map<string, [string, string]>([
   ['create-text-card', ['Text card', '文本卡片']],
   ['create-recipe-video_to_animation', ['Video to Animation', '视频转动画']],
   ['import-file', ['Import file…', '导入文件…']],
+  ['card-rerun', ['Run', '运行']],
+  ['create-deck', ['Frame (collapsed)', '框架（折叠）']],
+  ['copy-to-workflow-graph', ['Graph (Copy to)', '复制到新节点图']],
+  ['multi-create-subcanvas', ['Graph (Move to)', '移入新节点图']],
+  ['add-comment', ['Add comment', '添加评论']],
+  ['duplicate-graph', ['Duplicate graph', '复制节点图']],
+  ['frame-rename', ['Rename', '重命名']],
+  ['frame-color', ['Color…', '颜色…']],
+  ['frame-collapse', ['Collapse frame', '折叠框架']],
+  ['frame-layout-structured', ['Structured', '规整布局']],
+  ['frame-layout-freeform', ['Freeform', '自由布局']],
+  ['frame-freeform-options', ['Freeform layout options', '自由布局选项']],
+  ['frame-layout-options', ['Structured Layout options', '规整布局选项']],
+  ['frame-add-frame', ['Add frame', '添加框架']],
+  ['frame-delete', ['Delete frame', '删除框架']],
+  ['frame-layout-reset', ['Reset Freeform layout', '重置自由布局']],
+  ['frame-tidy', ['Tidy cards into grid', '将卡片整理成网格']],
+  ['collapse-to-menu', ['Collapse to', '折叠为']],
   ['delete-cards', ['Delete', '删除']],
 ]);
 for (const [name, zh] of kinds) {
@@ -25,6 +44,17 @@ for (const [name, zh] of kinds) {
   actions.set(id, [name, zh]);
   actions.set(id + ':direct', ['Generate ' + name, '生成' + zh]);
 }
+actions.set('shelf:custom:direct', ['Choose a script', '选择脚本']);
+const actionHints = new Map<string, [string, string]>([
+  ['#49:575cbf2ebd1e1427', ['focused-adjust', '需要已有结果的图像或视频卡片才能调整。']],
+  ['#62:016d612c6e8c5126', ['create-deck', '请选择至少两张卡片，或一张有多个版本的卡片。']],
+  ['#69:c8ec072e046393f1', ['copy-to-workflow-graph', '将所选卡片复制到新节点图，原卡片保留在画布上。']],
+  ['#72:a843d98f89810d8e', ['duplicate-graph', '将节点图复制到不带输出的新卡片，便于编辑和生成。']],
+  ['#48:43d537894c3b2ebc', ['frame-add-frame', '在当前框架的最后一张卡片之后添加一个嵌套框架。']],
+  ['#26:d4c351723096306a', ['frame-collapse', '将卡组收起为一张卡片。']],
+  ['#31:59e7f96c304eb1c9', ['frame-tidy', '框架中至少需要两张卡片。']],
+  [copyKey('Frame has no cards inside'), ['frame-layout-reset', '框架内没有卡片。']],
+]);
 const options = new Map<string, [string, string]>([
   ['layout', ['Layout', '布局']],
   ['none', ['No saved layouts yet', '尚未保存布局']],
@@ -48,6 +78,12 @@ function layoutOption(button: Element, source: string) {
 }
 
 function focusedAction(el: Element, field: string, source: string, readCanvas?: () => ReadonlyCanvasState) {
+  if ((field === 'title' || field === 'data-title-tip') && el.matches('button.focused-context-action')) {
+    const hint = actionHints.get(copyKey(source));
+    if (hint && getRenderedMenuAction(el)?.id === hint[0]) return hint[1];
+  }
+  if (field === 'text' && source === 'Needs 2+ cards or versions' && el.matches('button.focused-context-action > .ue-menu-count')
+    && getRenderedMenuAction(el.parentElement!)?.id === 'create-deck') return '至少需要两张卡片或两个版本';
   const pin = field !== 'text' && el.matches('.focused-context-row > button[aria-pressed]') && /^(Unpin|Pin) (.+)$/s.exec(source);
   let button: Element | null | undefined;
   if (pin || (field === 'aria-label' && el.matches('button.focused-context-action'))) button = el;
@@ -71,6 +107,20 @@ function focusedAction(el: Element, field: string, source: string, readCanvas?: 
 
 export function translateV1Workspace(el: Element, field: string, source: string, node: Node,
   readCanvas?: () => ReadonlyCanvasState): string | null | undefined {
+  if (field === 'text' && el.matches('.app-shell > div > div[role="dialog"]:is([aria-label="Save this schema?"],[aria-label="保存此定义？"]) > [role="group"] > div > section > div > div > div > div > div')) {
+    const summary = /^(Settings it shows|Inputs it takes|Uploads inputs first, as) \((\d+)\)$/.exec(source);
+    if (summary) {
+      const prefix = summary[1] === 'Settings it shows' ? '显示的设置' : summary[1] === 'Inputs it takes' ? '接受的输入' : '预先上传输入的格式';
+      return prefix + '（' + summary[2] + '）';
+    }
+  }
+  if (field === 'aria-label' && el.matches('.frame-color-picker .frame-color-presets > button') &&
+    /^Preset #[a-f0-9]{6}$/i.test(source)) return '预设颜色 ' + source.slice(7);
+  if ((field === 'title' || field === 'data-title-tip') && el.matches('.merlin-panel-context.merlin-rail-heading-target')) {
+    const name = el.querySelector('.merlin-rail-heading-name')?.textContent;
+    if (name && source === name + ' · Text Input') return name + ' · 文本输入';
+    if (name && source === name + ' · Frame') return name + ' · 框架';
+  }
   if (field === 'text' && source === 'View' && el.matches('body > [role="tooltip"] > div > div > div:first-child')
     && ['Switch, save or reset the panel layout', '切换、保存或重置面板布局'].includes(el.nextElementSibling?.textContent ?? '')) return '视图';
   if (field === 'text' && source.startsWith('Close ') && el.matches('body > [role="tooltip"] > div > div > div')) {

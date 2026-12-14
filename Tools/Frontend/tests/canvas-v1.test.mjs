@@ -161,3 +161,72 @@ test('both single-node and split empty settings messages preserve the full searc
   assert.equal(get('#single').textContent, before + 'New' + after);
   assert.equal(get('#split').textContent, before + query + after);
 });
+
+test('filter choices verify the host key and leave a user label with the same spelling alone', t => {
+  const { doc, get } = fixture(t, `<div class="nodrag nowheel" role="dialog" aria-label="筛选卡片"><div class="ue-menu">
+    <div><button id="system" class="ue-menu-item"><span class="ue-menu-label">No team</span></button></div>
+    <div><button id="team" class="ue-menu-item"><span class="ue-menu-label">No team</span></button></div>
+    <div><button id="rating" class="ue-menu-item"><span class="ue-menu-label">3★ (avg)</span></button></div>
+    </div></div><div class="nodrag nowheel" role="dialog" aria-label="模型筛选"><div class="ue-menu">
+    <div><button id="approval" class="ue-menu-item" aria-label="Approved"><span class="ue-menu-label">Approved</span></button></div>
+    <div><button id="provider" class="ue-menu-item" aria-label="Approved"><span class="ue-menu-label">Approved</span></button></div>
+    </div></div>`);
+  for (const [id, key] of Object.entries({system:'none',team:'custom-team',rating:'3',approval:'Approved',provider:'user-provider'})) {
+    get('#' + id).__reactFiber$test = {key};
+  }
+  const original = doc.body.innerHTML;
+  const stop = localize(doc, dictionary);
+  assert.equal(get('#system').textContent, '无团队');
+  assert.equal(get('#team').textContent, 'No team');
+  assert.equal(get('#rating').textContent, '3★（平均）');
+  assert.equal(get('#approval').getAttribute('aria-label'), '已批准');
+  assert.equal(get('#provider').textContent, 'Approved');
+  stop();
+  assert.equal(doc.body.innerHTML, original);
+});
+
+test('frame actions retain the color code and the editable card title and restore the disabled cue', t => {
+  const { doc, get } = fixture(t, `<div class="frame-color-picker"><div class="frame-color-presets">
+    <button aria-label="Preset #2d3f4a"></button></div></div>
+    <div class="canvas-card-body"><div class="canvas-card-header"><div><div class="nopan">
+    <span title="Save 中文 — Double-click to rename">Save 中文</span></div></div></div></div>
+    <div class="focused-context-row"><button disabled class="focused-context-action" title="Needs at least two cards inside">
+    <span class="ue-menu-label"><span class="feature-hint-menu-label">Tidy cards into grid</span></span></button></div>`);
+  const btn = get('.focused-context-action');
+  btn.__reactFiber$test = {key:'frame-tidy',memoizedProps:{action:{id:'frame-tidy',label:'Tidy cards into grid'}}};
+  const original = doc.body.innerHTML;
+  const stop = localize(doc, dictionary);
+  assert.equal(get('.frame-color-presets button').getAttribute('aria-label'), '预设颜色 #2d3f4a');
+  assert.equal(get('.nopan span').textContent, 'Save 中文');
+  assert.equal(get('.nopan span').title, 'Save 中文 — 双击重命名');
+  assert.equal(btn.title, '框架中至少需要两张卡片。');
+  assert.equal(btn.textContent.trim(), '将卡片整理成网格');
+  assert.ok(btn.disabled);
+  stop();
+  assert.equal(doc.body.innerHTML, original);
+});
+
+test('schema review translates explanatory labels and counts without touching definition values or JSON', t => {
+  const { doc, get } = fixture(t, `<div class="app-shell"><div><div role="dialog" aria-label="Save this schema?">
+    <div><h3>Save this schema?</h3></div>
+    <div role="group" aria-label="What it adds"><div><section aria-label="Model route">
+      <div><h4>Model route</h4><div><div><div>
+        <div id="summary">Inputs it takes (13)</div><div id="field">Returns</div>
+        <ol><li><span id="value">Returns</span></li></ol>
+      </div></div></div></div>
+      <pre>{"name":"Model route"}</pre>
+    </section></div></div>
+    <div><button>Save to user schemas</button></div>
+    </div></div></div>`);
+  const original = doc.body.innerHTML;
+  const stop = localize(doc, dictionary);
+  assert.equal(get('h3').textContent, '保存此定义？');
+  assert.equal(get('h4').textContent, '模型路由');
+  assert.equal(get('#summary').textContent, '接受的输入（13）');
+  assert.equal(get('#field').textContent, '返回内容');
+  assert.equal(get('#value').textContent, 'Returns');
+  assert.equal(get('pre').textContent, '{"name":"Model route"}');
+  assert.equal(get('button').textContent, '保存到用户定义');
+  stop();
+  assert.equal(doc.body.innerHTML, original);
+});

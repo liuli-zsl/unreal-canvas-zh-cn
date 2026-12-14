@@ -48,6 +48,7 @@ const filterFields = new Map(Object.entries({
   name:['Name','名称'],notes:['Notes','备注'],status:['Status','状态'],team:['Team','团队'],
   person:['Person','人员'],tags:['Tags','标签'],votes:['Votes','投票'],rating:['Rating','评分'],
   kind:['Kind','种类'],outputType:['Type','类型'],id:['ID','ID'],
+  'sys:runReport':['Run report','运行报告'],
   'sys:prompt':['Prompt','提示词'],'sys:negativePrompt':['Negative','负面提示词'],
   'sys:duration':['Run time','运行耗时'],'sys:mediaDuration':['Duration','媒体时长'],
   'sys:sequence':['Sequence','序列'],'sys:resolution':['Resolution','分辨率'],

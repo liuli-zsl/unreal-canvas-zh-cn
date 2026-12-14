@@ -20,6 +20,7 @@ import { translatePanelDetails } from './panel-details';
 import { isAgentChatChrome, translateAgentChat } from './agent-chat';
 import { translateAgentModelPlaceholder, translateAgentSettings } from './agent-settings';
 import { translateV1Settings } from './v1-settings';
+import { translateFilterOption } from './v1-filters';
 import { translateV1Workspace } from './v1-workspace';
 import { translateSetupFlow } from './setup-flow';
 
@@ -85,7 +86,8 @@ export function localize(doc: Document, dictionary: Group[], readCanvas?: () => 
       // A user's message can contain the same strings as any of the system controls.
       if (isAgentChatChrome(element, field)) translated = translateAgentChat(element, field, english, node);
     } else if (english && (candidates || splitMessage || english === '(' || /[A-Za-z]/.test(english))) {
-      translated = translateV1Workspace(element, field, english, node, readCanvas);
+      translated = translateFilterOption(element, field, english);
+      if (translated === undefined) translated = translateV1Workspace(element, field, english, node, readCanvas);
       if (translated === undefined) translated = translateV1Settings(element, field, english, node);
       if (translated === undefined) translated = translateSetupFlow(element, field, english);
       if (translated === undefined) translated = translateAgentSettings(element, field, english, node);
@@ -130,13 +132,16 @@ export function localize(doc: Document, dictionary: Group[], readCanvas?: () => 
       const providerLabel = field === 'text' && element.matches(
         '.setup-flow-credentials .credential-row-label > .credential-row-text > div,' +
         '.model-provider-row[data-model-provider="local"] > .model-provider-connections > .credential-row > .credential-row-label');
+      const cardRename = (field === 'title' || field === 'data-title-tip' || field === 'aria-label')
+        && element.matches('.canvas-card-body > .canvas-card-header > div > .nopan > span')
+        && english === element.textContent + ' — Double-click to rename';
       const deckAction = field === 'aria-label' && element.matches('.canvas-card-header button.canvas-card-deck-action');
       const emptyTextInputHint = field === 'text' && english === 'Double-click to edit' && translated === '双击编辑'
         && element.matches('.text-input-rich[data-merlin-text-surface] > span:only-child') && !element.closest('[contenteditable]');
       if (english === packageName || modelName || element.matches('[data-testid="provider-icon"]')
         || (element.closest('.agent-model-name') && !(field === 'text' && english && translateAgentModelPlaceholder(element, english)))
         || (element.closest(toolboxScriptNameSelector) && !toolboxScriptName)
-        || (element.closest(protectedContent) && !emptyTextInputHint && !providerLabel && !deckAction) || (element.closest('.merlin-canvas-tab') && !tabAction)
+        || (element.closest(protectedContent) && !emptyTextInputHint && !providerLabel && !deckAction && !cardRename) || (element.closest('.merlin-canvas-tab') && !tabAction)
         || (field === 'text' && element.closest(editableContent + ',option[value="custom"]'))) translated = undefined;
     }
     if (translated && original && english) {
@@ -214,6 +219,9 @@ function isSettingsSearchMessage(element: Element): boolean {
 }
 
 function translateDynamic(element: Element, field: string, english: string): string | undefined {
+  if ((field === 'title' || field === 'data-title-tip' || field === 'aria-label') && english.endsWith(' — Double-click to rename')
+    && element.matches('.canvas-card-body > .canvas-card-header > div > .nopan > span')
+    && english === element.textContent + ' — Double-click to rename') return element.textContent + ' — 双击重命名';
   if (isTabCloseAttribute(element, field) && english.startsWith('Close ')) return '关闭 ' + english.slice(6);
   if (field === 'title' && element.matches('.merlin-inspector-panel span[title]')) {
     const copyHint = /\n\n\(right-click to copy\)$/.exec(english);
