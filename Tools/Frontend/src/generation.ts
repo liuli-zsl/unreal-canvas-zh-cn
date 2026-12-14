@@ -48,7 +48,14 @@ export function translateToolboxScriptName(element: Element, field: string, valu
   const wrapper = row?.parentElement;
   // The same keyed React component wraps the table and grid rows. The library
   // node supplies the built-in marker even when the Source column is hidden.
-  if (!wrapper?.hasAttribute('data-tooltip-owner') || renderedFiber(wrapper)?.return?.key !== 'graph:' + script.id) return;
+  if (!wrapper?.matches('[data-tooltip-owner],[data-tooltip-wrapper][data-app-tooltip]') ||
+    renderedFiber(wrapper)?.return?.key !== 'graph:' + script.id) return;
+  return builtinGraphName(script.id, value, readCanvas);
+}
+
+export function builtinGraphName(id: string, value: string, readCanvas?: () => ReadonlyCanvasState) {
+  const script = viewportScripts.get(value);
+  if (!script || id !== script.id) return;
   const matches = readCanvas?.().canvases['graph-library']?.nodes.filter(node => node.id === script.id);
   if (matches?.length === 1 && matches[0].name === value && isBuiltinViewportScript(matches[0])) return script.label;
 }

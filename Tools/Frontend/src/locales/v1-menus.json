@@ -1,0 +1,262 @@
+[
+  {
+    "selector": ".canvas-tool-palette .ue-menu button.ue-menu-item > .ue-menu-label",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Frame (collapsed)": "框架（折叠）",
+      "Text card": "文本卡片",
+      "Insert file…": "插入文件…",
+      "Video to Animation": "视频转动画"
+    }
+  },
+  {
+    "selector": ".canvas-tool-palette .ue-menu button.ue-menu-item,button.focused-context-action",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#78:24713d49a3903b00": "按照分步向导，使用动作捕捉将单人视频转换为动画。",
+      "Nothing copied yet": "还没有复制任何内容"
+    }
+  },
+  {
+    "selector": ".focused-context-menu .merlin-panel-search input",
+    "fields": [
+      "placeholder",
+      "aria-label"
+    ],
+    "entries": {
+      "Search tools or ask the agent…": "搜索工具或询问智能体…",
+      "Search types and scripts…": "搜索类型和脚本…"
+    }
+  },
+  {
+    "selector": ".focused-context-menu .focused-context-section",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Create": "创建"
+    }
+  },
+  {
+    "selector": ".generation-shelf-menu-copy > small.ue-menu-detail",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#38:2fa1ec732e0d5c7e": "将工具架收起为圆形图标",
+      "#41:235677da8349b97e": "将所有面板移回初始位置并关闭"
+    }
+  },
+  {
+    "selector": ".ue-menu.generation-shelf-menu[role=\"menu\"]",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "View": "视图",
+      "Layout": "布局"
+    }
+  },
+  {
+    "selector": ".focused-context-submenu-count",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "tool": "个工具",
+      "option": "个选项",
+      "tools": "个工具",
+      "options": "个选项"
+    }
+  },
+  {
+    "selector": "[role=\"dialog\"] > .model-definition-toolbar button",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Close (Esc)": "关闭（Esc）"
+    }
+  },
+  {
+    "selector": ".settings-window-body [role=\"dialog\"]:has(> .model-definition-toolbar)",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Add custom model or route": "添加自定义模型或路由"
+    }
+  },
+  {
+    "selector": ".settings-window-body [role=\"dialog\"] > .model-definition-toolbar h3,.settings-window-body [role=\"dialog\"] > .model-definition-hint",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Add custom model or route": "添加自定义模型或路由",
+      "Definition type": "定义类型",
+      "#100:1261ce512b67db7c": "粘贴定义、导入 JSON 文件，或让智能体起草定义。在保存前请先核对。"
+    }
+  },
+  {
+    "selector": ".model-definition-toolbar [role=\"combobox\"] > span > span",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Model route": "模型路由",
+      "Model": "模型"
+    }
+  },
+  {
+    "selector": ".model-routes :is(dd,dt,summary,.model-definition-hint)",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "No additional media inputs": "无其他媒体输入",
+      "Model settings": "模型设置",
+      "No configurable settings": "没有可配置的设置",
+      "No account required": "无需账号",
+      "Advanced definition": "高级定义"
+    }
+  },
+  {
+    "selector": ".setup-flow .setup-step-detail",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#41:55585985d9a9339e": "加载可用模型，此时不会发送消息。"
+    }
+  },
+  {
+    "selector": ".setup-flow .setup-step-title > .sr-only",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "done": "已完成"
+    }
+  },
+  {
+    "selector": ".merlin-app-menus [role=\"dialog\"] > div,.merlin-app-menus [role=\"dialog\"] button",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Save layout as": "布局另存为",
+      "Save": "保存",
+      "Cancel": "取消",
+      "Rename layout": "重命名布局",
+      "Rename": "重命名"
+    }
+  },
+  {
+    "selector": ".merlin-app-menus [role=\"dialog\"]",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Save layout as": "布局另存为",
+      "Rename layout": "重命名布局"
+    }
+  },
+  {
+    "selector": ".merlin-app-menus [role=\"dialog\"] input",
+    "fields": [
+      "placeholder",
+      "aria-label"
+    ],
+    "entries": {
+      "Layout name": "布局名称"
+    }
+  },
+  {
+    "selector": ".frame-deck-header,.frame-header-tools button",
+    "fields": [
+      "title",
+      "aria-label",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#43:ada1034ff0550f03": "拖动可移动框架，双击标题可重命名",
+      "#47:bf0a2066805f672a": "选择规整布局或自由布局并调整选项",
+      "Layout": "布局",
+      "Frame color": "框架颜色",
+      "Add frame": "添加框架",
+      "Collapse frame": "折叠框架"
+    }
+  },
+  {
+    "selector": "body > div[role=\"dialog\"] > div[role=\"group\"] > button[role=\"menuitemradio\"] > span > span",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Structured": "规整布局",
+      "Freeform": "自由布局",
+      "#92:d0a6d04066f98cd9": "卡片高度固定，按框架宽度自动换行。拖动卡片可调整顺序。",
+      "#43:f7a47d7dd3ec5067": "可自由移动卡片并调整其大小。"
+    }
+  },
+  {
+    "selector": "body > div[role=\"dialog\"]:has(> div[role=\"group\"] > button[role=\"menuitemradio\"]) > div > input",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Spacing (px)": "间距（像素）",
+      "Card scale (%)": "卡片缩放（%）"
+    }
+  },
+  {
+    "selector": ".react-flow__viewport-portal > div > div:has(> .frame-deck-header) > div",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#45:2e437212e98716b7": "拖动调整大小，双击适应内容"
+    }
+  },
+  {
+    "selector": ".merlin-key-picker-prefix",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Sort:": "排序："
+    }
+  },
+  {
+    "selector": ".merlin-scripts-tile-kind",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Graph": "节点图",
+      "Subscript": "子脚本"
+    }
+  },
+  {
+    "selector": ".generation-shelf-selection-toggle,.generation-shelf-selection-pin-all",
+    "fields": [
+      "title",
+      "aria-label",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Pin all inputs": "固定所有输入",
+      "Unpin all inputs": "取消固定所有输入",
+      "Remove input": "移除输入"
+    }
+  }
+]

@@ -1,0 +1,270 @@
+[
+  {
+    "selector": ".merlin-app-bar [role=\"dialog\"]:has(.settings-window-body)",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Settings": "设置"
+    }
+  },
+  {
+    "selector": ".merlin-app-bar [role=\"dialog\"]:has(.settings-window-body) > div > header button",
+    "fields": [
+      "aria-label",
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Close settings": "关闭设置",
+      "Close settings (Esc)": "关闭设置（Esc）"
+    }
+  },
+  {
+    "selector": ".merlin-app-bar [role=\"dialog\"]:has(.settings-window-body) > div",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Drag to resize": "拖动以调整大小"
+    }
+  },
+  {
+    "selector": ".settings-nav button",
+    "fields": [
+      "title",
+      "aria-label",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Collapse Models and Providers": "折叠模型与服务商",
+      "Expand Models and Providers": "展开模型与服务商"
+    }
+  },
+  {
+    "selector": ".settings-pane-header h2",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Canvas settings": "画布设置",
+      "Providers": "服务商"
+    }
+  },
+  {
+    "selector": ".settings-pane-header > p",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#65:a4e06efeedd707d4": "为当前画布设置背景图、用途说明和技能。",
+      "#55:2b75865ed93445de": "与团队成员共享画布，检查共享存储。",
+      "#165:4e43c766d9ea8e4d": "为每种功能选择首选模型。新建生成卡片时默认使用该模型，未指定模型时助手也会使用它。也可以在“模型”中点击星标设置。"
+    }
+  },
+  {
+    "selector": ".settings-window-body > main > div > div > div > :is(div,label)",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Background": "背景",
+      "Context": "上下文",
+      "Skills": "技能",
+      "What this canvas is about": "画布用途",
+      "#140:7694dd46062fc0d0": "技能随画布保存，嵌套画布也会继承。可在单次对话中排除某些技能，不影响画布上挂接的技能。"
+    }
+  },
+  {
+    "selector": ".settings-window-body > main > div > div > div > label > textarea",
+    "fields": [
+      "placeholder"
+    ],
+    "entries": {
+      "#83:b061a5469d9a7f2d": "说明这张画布的用途，方便智能体和脚本了解你的创作目标。"
+    }
+  },
+  {
+    "selector": ".settings-window-body > main > div > div > div > div > div > button",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Choose image…": "选择图像…"
+    }
+  },
+  {
+    "selector": ".settings-row label",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Frame color": "框架颜色",
+      "Quiet frame headers": "简化框架标题栏",
+      "Auto frame generations": "自动将生成结果放入框架",
+      "Clear toolshelf after generation": "生成后清空工具架",
+      "Use less CPU in the background": "后台运行时降低 CPU 占用",
+      "Enable Blueprint Call node": "启用蓝图调用节点",
+      "Custom ACP agent command": "自定义 ACP 智能体命令",
+      "Custom ACP arguments": "自定义 ACP 启动参数",
+      "Pose-fit worker": "姿态拟合进程",
+      "#40:d87933d4f6d67d32": "模型选择器仅列出已置顶的模型",
+      "#35:879c4feba9340300": "模型选择器显示最近使用的模型",
+      "Use the latest version": "使用最新版本"
+    }
+  },
+  {
+    "selector": ".settings-row-value button",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Probe": "检测",
+      "Probing…": "正在检测…",
+      "Start worker": "启动进程",
+      "Stop worker": "停止进程",
+      "Restart worker": "重启进程"
+    }
+  },
+  {
+    "selector": ".settings-row-value input",
+    "fields": [
+      "placeholder"
+    ],
+    "entries": {
+      "e.g. /usr/local/bin/my-agent": "例如 /usr/local/bin/my-agent"
+    }
+  },
+  {
+    "selector": ".settings-row-value :is(div,span)",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#184:6b43c64546ecf443": "尚未保存服务器。添加启动程序后，如果工作流需要该服务或助手请求启动，且指定地址没有响应，Unreal Canvas 会自动启动它。",
+      "(not set)": "（未设置）",
+      "#49:4e802b572527e3f3": "尚未启动。首次执行姿态拟合时会自动启动。",
+      "#57:b5cfcbe86f65cadd": "需要批准，请在“管理连接”中完成配置。"
+    }
+  },
+  {
+    "selector": ".settings-group-body > div > div",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#59:a975ae1d184305ed": "暂无条目。可在这里添加，也可直接在节点上创建。",
+      "None yet — add one here.": "暂无条目。可在这里添加。"
+    }
+  },
+  {
+    "selector": ".settings-group-body > div > button",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "+ Add tag": "+ 添加标签",
+      "+ Add team": "+ 添加团队",
+      "+ Add user": "+ 添加用户"
+    }
+  },
+  {
+    "selector": ".settings-group-body article > strong:first-child",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "approved": "已批准",
+      "rejected": "已拒绝",
+      "withdrawn": "已撤回"
+    }
+  },
+  {
+    "selector": ".settings-group-body article > details > summary",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Captured result context": "审阅时的结果上下文"
+    }
+  },
+  {
+    "selector": ".settings-group-body article > details > p",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#122:16722ece1d20cc7b": "仅记录当时的文本和引用，未核实原始资产是否仍可用。后续版本不会覆盖这条记录。"
+    }
+  },
+  {
+    "selector": ".settings-group-body article > button",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Withdraw review": "撤回审阅"
+    }
+  },
+  {
+    "selector": ".settings-window-body main [role=\"tabpanel\"] > div > div",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#436:12e37d14bc29ba50": "从可信目录安装的扩展可直接运行，其他来源需要你批准。信任不会传递到它列出的其他目录。已批准的扩展从可信目录更新时，须未提出新要求，且满足以下任一条件才能沿用授权。其一，目录已审核该版本。其二，更新不运行代码、不以插件身份加载模型定义，也不更改模型或登录状态。"
+    }
+  },
+  {
+    "selector": ".settings-window-body main:has(kbd) :is(p,div,span)",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#40:0be9fca63fa69824": "画布锁定时不可用。",
+      "#82:0d12ea20f856657c": "画布锁定时不可用。因运行而自动锁定的节点图除外。",
+      "#78:e8fb5d95cdef0e9f": "退出当前画布工具。如果有未保存的批注，会提示保存或放弃。",
+      "Active over the canvas.": "指针位于画布上时生效。",
+      "#208:c252ea99ef4bd50c": "进入子画布、工作流节点图或工作流，作用与卡片上的打开按钮相同。这也是用键盘打开工作流的唯一方式。框架需点击自身的展开按钮。",
+      "#60:35ebea685750b670": "还原侧面板、关闭查看器或返回上一级",
+      "#207:ef3fa95a98e26387": "按顺序将占满画布的查看器还原到侧栏，退出工具或对比模式，关闭查看器，最后返回上一级画布。展开的框架保持打开，可从标题栏收起。",
+      "#74:c0ec71ac33b062b8": "在文本框外生效。编辑文字时会全选当前文本框的内容。",
+      "#112:c1a5851353214680": "画布锁定时不可用。复制的文本框仍可粘贴到因运行而自动锁定的节点图中。",
+      "#109:51f95a31b2d73a4d": "将至少两张选中的卡片按阅读顺序排成一行，卡片之间保留一个标准间距。对应“整理 → 自动对齐”。",
+      "Save the canvas": "保存画布",
+      "#136:5abbaf289c4272b7": "保存当前标签页中的整张画布及其嵌套画布。从文件打开或曾存为文件的画布会写回原文件，其余保存到工程。",
+      "#349:650f74e9d7672236": "删除所选卡片及其连线。未选中卡片时，删除选中的文本便笺或连接线。若只点选了评论气泡，会先确认再删除该卡片的评论。尚未发布的空讨论会被丢弃，已输入内容时会先询问。锁定项始终保留。",
+      "#43:ead116f02829e1b8": "卡片查看器打开时不可用。",
+      "Active while dragging a wire.": "拖动连线时生效。",
+      "#61:e36fad29f1512977": "只选中一张且该卡片有多个版本时生效。",
+      "#35:b16b5df6312ebbdc": "对比两个结果时生效。",
+      "#48:044db3e76240592d": "只选中一张卡片或在查看器中时生效。",
+      "Active in a video viewer.": "在视频查看器中生效。",
+      "#39:bc5738d911f638a2": "指针位于三维视图上时生效。",
+      "#35:703c206575a45080": "图像最大化时生效。",
+      "#45:ef9ce425c94d988c": "带批注的图像最大化时生效。",
+      "Active in draw mode.": "在绘制模式下生效。",
+      "Active in crop mode.": "在裁剪模式下生效。",
+      "#45:321ad4da76b55cd2": "焦点位于文本框和工具架之外时生效。",
+      "Find cards, frames and notes": "查找卡片、框架和便笺",
+      "#195:e39078b63c23a198": "搜索所有已打开的画布及其嵌套画布。选择“当前画布”可将范围缩小到当前视图。在文本框内也能使用，会替代浏览器的查找栏。",
+      "#61:fc9313b3a9cb5719": "浮动工具架的移动手柄获得焦点时生效。",
+      "#59:fc1cd3e28a2e8204": "浮动工具架的缩放手柄获得焦点时生效。",
+      "#38:d66ecfe582fd7345": "编辑工具架输入时生效。",
+      "#89:59691c2c9bfe9433": "画布锁定、输入不完整或正在生成时不可用。",
+      "#73:d1b0d5003ab228c4": "智能体对话输入框为空或正在浏览历史输入时生效。",
+      "#62:2929ff2829411582": "已选中文字或打开提及菜单时不可用。",
+      "#94:aca6d59c8f871f33": "智能体运行期间，在浮动对话、消息面板和工具架的对话输入框内生效。",
+      "#73:cb5bfb49e5fb3260": "提及菜单或正在进行的语音输入优先响应 Esc，此时不可用。",
+      "Active in the search panel.": "在搜索面板内生效。",
+      "#38:da4e3e523247db3e": "在时间线滚动条外生效。",
+      "#37:e4ffacf0bbb02cc8": "选中时间线片段时生效。",
+      "#36:f4bbea0ccb66f05a": "时间线片段获得焦点时生效。",
+      "Active over the timeline tracks.": "指针位于时间线轨道上时生效。",
+      "#49:c5f715112b70211f": "时间线滚动条控件获得焦点时生效。",
+      "#48:2b57cc962ef6a37d": "面板顶部的缩放边缘获得焦点时生效。",
+      "Active in the point picker.": "在选点器中生效。"
+    }
+  }
+]

@@ -1,0 +1,332 @@
+[
+  {
+    "selector": "[role=\"dialog\"]:has(> .setup-flow),section.setup-flow",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Connect an agent": "连接智能体",
+      "Model provider setup": "模型服务商设置"
+    }
+  },
+  {
+    "selector": ".setup-flow-progress > span",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Connect an agent": "连接智能体",
+      "Add a model provider": "添加模型服务商",
+      "Add a custom provider": "添加自定义服务商"
+    }
+  },
+  {
+    "selector": ".setup-flow-progress button",
+    "fields": [
+      "title",
+      "aria-label",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Back": "返回",
+      "Close connection setup": "关闭连接设置",
+      "Close provider setup": "关闭服务商设置"
+    }
+  },
+  {
+    "selector": ".setup-flow-content h2,.setup-flow-content h3",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Choose an agent": "选择智能体",
+      "Connect an LLM provider": "连接大语言模型服务商",
+      "Choose a model provider": "选择模型服务商",
+      "Add a custom provider": "添加自定义服务商",
+      "Add ComfyUI (local)": "添加本地 ComfyUI",
+      "#44:25961e757f5fc6c6": "直接添加定义（无需智能体）",
+      "#49:a1eb67fa7d262e06": "获取接入帮助（需要智能体）",
+      "One last check": "最后一步检查",
+      "You’re connected": "已连接",
+      "Checking your account": "正在检查账号",
+      "Sending a test message": "正在发送测试消息",
+      "Want help on the canvas?": "需要智能体协助创作吗？"
+    }
+  },
+  {
+    "selector": ".setup-flow .onboarding-choice-group,.setup-flow .onboarding-choice-group > header :is(h3,span)",
+    "fields": [
+      "aria-label",
+      "text"
+    ],
+    "entries": {
+      "On this computer": "在此计算机上",
+      "In the cloud": "云端",
+      "Unreal Canvas tools only": "仅使用 Unreal Canvas 工具",
+      "With an API key": "使用 API 密钥",
+      "On your own server": "在自己的服务器上",
+      "No key needed": "无需密钥",
+      "Other": "其他"
+    }
+  },
+  {
+    "selector": ".setup-flow .onboarding-choice-copy > strong",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Custom ACP agent": "自定义 ACP 智能体",
+      "LLM provider": "大语言模型服务商",
+      "Add a custom provider": "添加自定义服务商",
+      "ComfyUI (local)": "本地 ComfyUI"
+    }
+  },
+  {
+    "selector": ".setup-flow .onboarding-choice-copy > small,.setup-flow .setup-hero-status",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Uses its CLI on this computer": "使用本机的命令行工具",
+      "Uses an ACP CLI on this computer": "使用本机兼容 ACP 的命令行工具",
+      "#51:ad7ce1b4fb0dba1a": "在本机运行兼容 ACP 的命令行工具",
+      "API-based, with a key or account": "通过 API 连接，使用密钥或账号",
+      "Image, video, audio, 3D and text": "图像、视频、音频、三维和文本",
+      "Image and video": "图像和视频",
+      "Image, video and audio": "图像、视频和音频",
+      "Image, video, audio and 3D": "图像、视频、音频和三维",
+      "Runs on your own ComfyUI": "在自己的 ComfyUI 上运行",
+      "#40:773662cfcd986822": "大语言模型服务商，供智能体和文本卡片使用",
+      "A key another part of the app uses": "供应用内其他功能使用的密钥",
+      "#48:5b147427a0b95483": "通过 API 定义接入其他服务"
+    }
+  },
+  {
+    "selector": ".setup-flow .onboarding-choice-status,.setup-flow .setup-hero-status,.setup-flow .credential-row-status,.setup-flow .ui-badge",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Not installed": "未安装",
+      "Installed": "已安装",
+      "Not available": "不可用",
+      "Detected": "已检测到",
+      "Needs approval": "需要批准",
+      "Connected": "已连接",
+      "Not set up": "未配置",
+      "Signed in": "已登录",
+      "Checking installation and sign-in…": "正在检查安装和登录状态…",
+      "Checking the agent…": "正在检查智能体…",
+      "Installed · approved": "已安装 · 已批准",
+      "Installed · approval required": "已安装 · 需要批准",
+      "Installed · sign-in required": "已安装 · 需要登录",
+      "Update required": "需要更新",
+      "Node.js required on PATH": "需将 Node.js 添加到 PATH",
+      "Protocol mismatch": "协议不匹配",
+      "Ready": "就绪",
+      "Check failed": "检查失败",
+      "Command not set": "未设置命令",
+      "Command refused": "命令已被拒绝",
+      "Key saved": "密钥已保存"
+    }
+  },
+  {
+    "selector": ".setup-flow .setup-steps,.setup-flow [role=\"status\"],.setup-flow :is(button,input,textarea)",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Setup steps": "设置步骤",
+      "Loading": "正在加载",
+      "Executable path": "可执行文件路径",
+      "Chat context": "对话上下文",
+      "Custom ACP command": "自定义 ACP 命令",
+      "Custom ACP arguments": "自定义 ACP 启动参数",
+      "Copy command": "复制命令",
+      "Sign-in method": "登录方式",
+      "Custom definition type": "自定义定义类型",
+      "ComfyUI server URL": "ComfyUI 服务地址",
+      "API key": "API 密钥"
+    }
+  },
+  {
+    "selector": ".setup-flow .setup-step-marker .sr-only,.setup-flow .setup-step .sr-only",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "current step": "当前步骤",
+      "not started": "未开始",
+      "in progress": "进行中",
+      "completed": "已完成",
+      "complete": "已完成"
+    }
+  },
+  {
+    "selector": ".setup-flow .setup-step-title,.setup-flow-content label,.setup-flow-content summary",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Set the agent’s command": "设置智能体启动命令",
+      "Sign in": "登录",
+      "Check the connection": "检查连接",
+      "#36:aebfae29a323e11f": "批准在此工程中运行该命令",
+      "Advanced": "高级设置",
+      "Executable path": "可执行文件路径",
+      "Chat context": "对话上下文",
+      "Command or executable path": "命令或可执行文件路径",
+      "Arguments, separated by spaces": "启动参数，以空格分隔",
+      "Connect an external agent instead": "改用外部智能体",
+      "Paste your API key": "粘贴 API 密钥",
+      "Save and check the connection": "保存并检查连接",
+      "Save your key": "保存密钥",
+      "Sign in with your Scenario account": "使用 Scenario 账号登录",
+      "Sign-in method": "登录方式",
+      "Definition type": "定义类型",
+      "ComfyUI server URL": "ComfyUI 服务地址",
+      "Check your account": "检查账号",
+      "Get a reply": "获取回复",
+      "#38:f375d3950d6d775c": "使用已保存的密钥或粘贴新密钥"
+    }
+  },
+  {
+    "selector": ".setup-flow button.ui-btn,.setup-flow button.ui-btn > span",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Open setup guide": "打开设置指南",
+      "Check again": "重新检查",
+      "Check connection": "检查连接",
+      "Save and check": "保存并检查",
+      "Copy": "复制",
+      "Apply": "应用",
+      "Cancel": "取消",
+      "Set up": "配置",
+      "API key setup guide": "API 密钥设置指南",
+      "Sign in": "登录",
+      "Approve": "批准",
+      "Approve and connect": "批准并连接",
+      "Approving…": "正在批准…",
+      "Waiting for sign-in…": "等待登录…",
+      "I’ve signed in · Check again": "已登录，重新检查",
+      "Check my account": "检查我的账号",
+      "Add another provider": "添加其他服务商",
+      "Set up as my canvas agent": "设为我的画布智能体",
+      "Paste or import JSON…": "粘贴或导入 JSON…",
+      "Open definition files": "打开定义文件",
+      "Set up agents": "配置智能体",
+      "Check and add": "检查并添加",
+      "Save and continue": "保存并继续"
+    }
+  },
+  {
+    "selector": ".setup-flow button[role=\"combobox\"] > span > span",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Personal configuration": "个人配置",
+      "Clean context": "空白上下文",
+      "Auth profile (API key or sign-in)": "身份验证（API 密钥或登录）",
+      "Provider": "服务商",
+      "Model": "模型",
+      "Model route (service)": "模型路由（服务）",
+      "Media upload": "媒体上传",
+      "Media download": "媒体下载",
+      "Scenario account": "Scenario 账号",
+      "Scenario API id:secret": "Scenario API 标识与密钥",
+      "Subscription sign-in": "订阅账号登录",
+      "Organization login": "组织账号登录",
+      "API key": "API 密钥"
+    }
+  },
+  {
+    "selector": ".setup-flow input",
+    "fields": [
+      "placeholder"
+    ],
+    "entries": {
+      "/path/to/agent or command name": "智能体路径或命令名",
+      "Leave blank to keep your saved key": "留空以保留已保存的密钥"
+    }
+  },
+  {
+    "selector": ".setup-flow button",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#42:75a4ccb88c08c945": "刷新状态并检查服务商设置"
+    }
+  },
+  {
+    "selector": ".setup-flow :is(.setup-flow-lead,.setup-text,.setup-flow-fine,.setup-flow-hint,.credential-row-note,.provider-onboarding-hint),.setup-flow-content > p",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#69:989961d5f2ff1cfc": "可以使用已有的智能体，沿用其登录状态和设置。",
+      "#36:783478fc684d81cb": "正在查找本机智能体…",
+      "#41:55585985d9a9339e": "加载可用模型，此步骤不会发送消息。",
+      "#41:b6e83239e246093d": "按照设置指南完成安装，然后重新检查。",
+      "#62:a5e2687db0a366aa": "在终端中运行它并使用你的账号登录。",
+      "Leave blank to find it on PATH.": "留空则在 PATH 中查找。",
+      "#99:8b6153c0c84ddb6d": "Unreal Canvas 使用该命令行工具自己的账号和设置，包括组织配置。",
+      "#60:0276722dd1f96572": "选择以下任一服务商，填写密钥或登录账号即可供智能体使用。",
+      "#41:d71e53c49a15bc31": "请登录大语言模型服务商或添加密钥。",
+      "#53:037bad3d6beeae7c": "当前安装环境未配置大语言模型服务商。",
+      "#138:89fdbf94c68b0329": "此步骤只加载服务商的模型，不发送消息。这类智能体仅能使用 Unreal Canvas 工具，无法使用终端、文件和网络工具。",
+      "#83:f0da022da370fbf9": "在“帮助 → 连接智能体”中为外部 MCP 客户端提供 Unreal Canvas 工具。",
+      "#52:a886b6a1b178f8ff": "不会发送消息，也不会更改画布。",
+      "#115:54b649fcce762456": "会通过你的服务商账号发送一条简短消息，可能会消耗账号额度。画布不会更改。",
+      "#65:e76153599ac279b2": "随时可以在对话中更改模型、权限和推理强度。",
+      "#279:1c63e1a2897142bb": "还会加载你的 Claude Code 用户设置、钩子、权限规则、插件、技能、命令和 CLAUDE.md，以及你为所有工程添加的 MCP 服务（--scope user）和插件提供的 MCP 服务。Claude Code 的文件和终端工具只能读取你的 Claude 目录，不能更改其中的内容。",
+      "#110:7c6eb6384c07c37c": "使用你的完整 Codex 配置，包括设置、MCP 服务、插件、钩子、规则、记忆、AGENTS.md 和技能。",
+      "#56:43fc03253ed05954": "请输入自定义 ACP 智能体的命令或完整路径。",
+      "#81:f926425aadb777aa": "请输入兼容 ACP 的智能体完整路径或命令名，并填写启动参数。",
+      "#44:04c6e3800120cb91": "此密钥还可用于文本生成卡片。",
+      "#56:58a5cdce885c6b18": "此密钥还可用于图像和视频生成模型。",
+      "#66:33e4ad5849f11b24": "此密钥还可用于通过 API 连接的画布智能体和文本生成卡片。",
+      "#43:cf4b2200968ed269": "此密钥还可用于 fal.ai 媒体库。",
+      "#74:49cfa50363717d38": "模型服务商提供生成图像、视频、音频和三维内容所需的模型。",
+      "#51:aca5a753086bccd4": "仅检查账号，不会发送生成请求。",
+      "#81:ecd880ec4e6ca20e": "此服务商不支持账号检查，首次生成时会验证密钥。",
+      "#113:9970ba937acc74b2": "环境变量优先于此处保存的凭据。要更换凭据，请更新环境变量。",
+      "#111:5bc16c1f72d0ca4f": "密钥文件优先于此处保存的凭据。要更换凭据，请更新密钥文件。",
+      "#57:39a3636f59339528": "可以随时在“设置 → 服务商”中添加或更改服务商。",
+      "#156:0294ec41ee33955e": "导入或粘贴 JSON 定义即可直接添加自定义服务商，无需智能体。也可让智能体根据 API 文档起草定义。",
+      "#165:355ff1dbf4d69c2f": "导入或粘贴定义文件，在保存前验证并核对内容。请依次添加身份验证、服务商、可选的媒体上传和下载、模型，最后添加模型路由。",
+      "#108:9b971be037846060": "需要先连接智能体。将打开已有的智能体设置，返回后会保留你的服务商信息。",
+      "#223:12288018a9c0000c": "模型在你自己的 ComfyUI 上运行，无需密钥。Unreal Canvas 仅列出模型，不会下载文件。可在“浏览模型”中查看缺失的文件，再选择让 ComfyUI 下载或自行获取。",
+      "#37:01f51cd9a81bc3fd": "正在本机查找 ComfyUI…",
+      "#67:a7fb52995f85087f": "检查时只会读取服务器上的模型列表，不运行模型。",
+      "#65:9600db5cf9f4a275": "在浏览器中打开 Scenario 登录页，无需 API 密钥。"
+    }
+  },
+  {
+    "selector": ".setup-flow .onboarding-choice-copy > strong,.setup-flow-credentials .credential-row-label > .credential-row-text > div",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Anthropic API key": "Anthropic API 密钥",
+      "Google AI API key": "Google AI API 密钥",
+      "OpenRouter API key": "OpenRouter API 密钥",
+      "World Labs API Key": "World Labs API 密钥",
+      "Figma personal access token": "Figma 个人访问令牌",
+      "Higgsfield API key": "Higgsfield API 密钥"
+    }
+  },
+  {
+    "selector": ".model-provider-row[data-model-provider=\"local\"] > .model-provider-connections > .credential-row > .credential-row-label",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Local": "本地"
+    }
+  }
+]

@@ -16,6 +16,7 @@ const builtInFields = new Map<string, [string, string]>([
 ]);
 
 const groupTitles = new Map<string, string>(Object.entries({
+  'New cards': '新建卡片', 'Model pickers': '模型选择器',
   Appearance: '外观', 'Canvas & Interaction': '画布与交互', 'Grid & Alignment': '网格与对齐',
   Graphs: '节点图', Generation: '生成', Exports: '导出', 'Toolbox Library Paths': '工具箱资源库路径',
   'Local agents': '本地智能体', 'Agent chat': '智能体对话', 'Project review catalogue': '项目审阅目录',

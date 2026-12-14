@@ -23,9 +23,12 @@ try {
   await page.getByRole('tooltip').filter({hasText:'偏好设置、模型、快捷键及更多选项'}).waitFor();
   report.checks.push('settings tooltip title and description are Chinese');
   const tabNames=await page.locator('.merlin-canvas-tab-close').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')));
-  assert.ok(tabNames.length>0 && tabNames.every(text=>text.startsWith('关闭 ')));
+  // A single tab on some 1.x builds has no close button.
+  assert.ok(await page.locator('.merlin-canvas-tab').count() > 0);
+  assert.ok(tabNames.every(text=>text.startsWith('关闭 ')));
   await page.locator('.merlin-app-bar button[aria-label="设置"]').click();
-  for (const name of ['偏好设置','模型服务商','扩展','默认模型','存储']) {
+  const providerPage = await page.locator('.settings-nav button').filter({hasText:/^服务商$/}).count() ? '服务商' : '模型服务商';
+  for (const name of ['偏好设置',providerPage,'扩展','默认模型','存储']) {
     await page.locator('.settings-nav button').filter({hasText:new RegExp('^'+name+'$')}).click();
     if (name === '扩展') {
       const row = page.locator('[data-package-row="Unreal Canvas 简体中文"]');
@@ -38,15 +41,17 @@ try {
     }
     if (name === '偏好设置') {
       const search = page.getByPlaceholder('搜索偏好设置…', {exact:true});
-      const query = 'CanvasZhQA 中文查找';
+      const query = 'CanvasZhQA “Save” 中文查找';
       await search.fill(query);
       await page.getByText('当前分类没有与“' + query + '”匹配的设置。要搜索其他分类，请先在左侧选择。', {exact:true}).waitFor();
       assert.equal(await search.inputValue(), query);
       await search.fill('');
       report.checks.push('localized empty search result preserves the query');
     }
+    if (name === '服务商') await page.locator('.settings-window-body main').getByText(/添加服务商|媒体服务商|服务商连接/).first().waitFor();
     report.pages[name] = await page.locator('.settings-window-body main').innerText();
-    if(name === '模型服务商') assert.match(report.pages[name],/支持\s*图像、视频和音频/);
+    if (name === '服务商') assert.match(report.pages[name], /添加服务商|媒体服务商|服务商连接/);
+    if (name === '模型服务商') assert.match(report.pages[name],/支持\s*图像、视频和音频/);
   }
   await page.screenshot({path:path.join(output,'settings.png')});
   await page.locator('.settings-nav button').filter({hasText:/^扩展$/}).click();
@@ -63,7 +68,8 @@ try {
   report.checks.push('enable restores Chinese');
   for (let i=0;i<2;i++) {
     const before = loads;
-    await row.getByRole('button',{name:'重新加载',exact:true}).click();
+    // The host moves the button title into aria-label on hover.
+    await row.locator('button').filter({hasText:/^重新加载$/}).click();
     for(let n=0;n<30 && loads===before;n++) await page.waitForTimeout(100);
     assert.equal(loads,before+1,'Each Reload should load the plugin once');
     await page.locator('.merlin-app-bar button[aria-label="设置"]').waitFor();
@@ -117,9 +123,19 @@ try {
   }
   const pane = page.locator('.react-flow__pane').first();
   await pane.click({button:'right',position:{x:220,y:140}});
-  report.menu = await page.getByRole('menu').innerText();
-  assert.match(report.menu,/创建/);
-  assert.match(report.menu,/导入文件/);
+  await page.getByRole('menu').first().waitFor();
+  const focused = page.locator('.focused-context-menu');
+  if (await focused.isVisible()) {
+    await focused.locator('button[aria-label="添加到画布"]').hover();
+    await focused.locator('.focused-context-flyout').getByText('文本卡片', {exact:true}).waitFor();
+    await focused.locator('button[aria-label="更多"]').hover();
+    await focused.locator('.focused-context-flyout').getByText('导入文件…', {exact:true}).waitFor();
+    report.menu = await focused.innerText();
+  } else {
+    report.menu = await page.getByRole('menu').innerText();
+    assert.match(report.menu,/创建/);
+    assert.match(report.menu,/导入文件/);
+  }
   await page.screenshot({path:path.join(output,'menu.png')});
   await page.keyboard.press('Escape');
   report.checks.push('all five panels and dynamic canvas menu open normally');

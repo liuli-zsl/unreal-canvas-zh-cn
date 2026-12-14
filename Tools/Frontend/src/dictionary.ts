@@ -16,5 +16,11 @@ import editorConnection from './locales/editor-connection.json';
 import panelDetails from './locales/panel-details.json';
 import agentSession from './locales/agent-session.json';
 import canvas1 from './locales/canvas-1.json';
+import v1Settings from './locales/v1-canvas-settings.json';
+import v1Models from './locales/v1-model-settings.json';
+import setupFlow from './locales/v1-setup-flow.json';
+import v1Workspace from './locales/v1-workspace.json';
+import v1Menus from './locales/v1-menus.json';
 
-export const dictionary = [...canvas1, ...agentSession, ...editorConnection, ...panelDetails, ...mediaDetails, ...canvasActions, ...panelActions, ...settingsPreview2, ...settingsActions, ...shelfActions, ...generation, ...editors, ...scriptAuthoring, ...viewers, ...menus, ...panels, ...settings, ...base];
+export const dictionary = [...v1Settings, ...v1Models, ...setupFlow, ...v1Workspace, ...v1Menus,
+  ...canvas1, ...agentSession, ...editorConnection, ...panelDetails, ...mediaDetails, ...canvasActions, ...panelActions, ...settingsPreview2, ...settingsActions, ...shelfActions, ...generation, ...editors, ...scriptAuthoring, ...viewers, ...menus, ...panels, ...settings, ...base];

@@ -1,0 +1,333 @@
+[
+  {
+    "selector": ".merlin-app-bar button",
+    "fields": [
+      "aria-description"
+    ],
+    "entries": {
+      "#50:75e4c247165575a2": "新建画布、浏览已有画布或打开文件",
+      "#38:7eb76386e94d9626": "保存、复制或打包此画布",
+      "#54:6128c880bd064411": "保存、复制或打包此画布。当前有未保存的更改。",
+      "#38:abb5de4968292743": "切换、保存或重置面板布局",
+      "#41:f8530b9d9a73c549": "在新标签页中新建画布或打开已保存的画布",
+      "#48:ffbd99d27d6ee4a8": "查看技巧、快捷键及 Unreal Canvas 相关信息",
+      "Preferences, models, shortcuts and more": "偏好设置、模型、快捷键及更多选项"
+    }
+  },
+  {
+    "selector": ".merlin-canvas-tab > span",
+    "fields": [
+      "aria-description"
+    ],
+    "entries": {
+      "Double-click to rename": "双击重命名"
+    }
+  },
+  {
+    "selector": ".canvas-tool-palette button",
+    "fields": [
+      "aria-description"
+    ],
+    "entries": {
+      "#40:0c8b73a5352ffe4d": "在画布任意位置放置文本便笺",
+      "#39:a6c38db96f9cfa09": "拖出框架，将框内的卡片编为一组",
+      "#39:92e6360f40f98a00": "添加卡片、节点图、容器和文件"
+    }
+  },
+  {
+    "selector": ".canvas-tool-palette .toolbar-section",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Organization": "整理"
+    }
+  },
+  {
+    "selector": ".generation-shelf-prompt-actions",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Toolshelf prompt controls": "工具架提示词控件"
+    }
+  },
+  {
+    "selector": ".generation-shelf-improve-prompt",
+    "fields": [
+      "title",
+      "aria-label",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Improve my prompt": "优化提示词"
+    }
+  },
+  {
+    "selector": ".merlin-generation-shelf .merlin-param-label",
+    "fields": [
+      "text",
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Aspect ratio": "宽高比"
+    }
+  },
+  {
+    "selector": ".merlin-generation-shelf .merlin-param-control button[role=\"combobox\"]",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Aspect ratio": "宽高比"
+    }
+  },
+  {
+    "selector": ".generation-shelf-batch-setting",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#41:2ab48a1c41915668": "打开批量面板，为每张卡片分别运行一次"
+    }
+  },
+  {
+    "selector": ".generation-shelf-agent-choice[data-solo=\"true\"] .generation-shelf-agent-name",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Solo": "独立创作"
+    }
+  },
+  {
+    "selector": ".generation-shelf-right-group button",
+    "fields": [
+      "title",
+      "aria-label",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Output: Auto frame generations off": "输出：自动放入框架已关闭",
+      "Output: Auto frame generations on": "输出：自动放入框架已开启",
+      "Dismiss provider notice": "关闭服务商提示"
+    }
+  },
+  {
+    "selector": ".generation-shelf-resize-corner",
+    "fields": [
+      "title",
+      "aria-label",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#46:9922970b7a49bbd5": "拖动调整大小，双击收缩至适合内容的尺寸",
+      "#41:08a0164adecc86db": "从左上角调整工具架大小",
+      "#42:fe449960d7a0882c": "从右上角调整工具架大小",
+      "#44:2ff428802b0017bf": "从左下角调整工具架大小",
+      "#45:c5aaabce55888cb8": "从右下角调整工具架大小"
+    }
+  },
+  {
+    "selector": ".generation-shelf-advanced :is(div,span,p)",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#63:a24dd5788ae4941b": "此脚本没有可选设置，已显示全部输入项。",
+      "#36:ba12f9261bdbb80f": "请选择脚本以查看其设置。"
+    }
+  },
+  {
+    "selector": ".agent-welcome-checklist,.agent-welcome-check-row > button",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Setup checklist": "设置清单",
+      "Set up model provider": "配置模型服务商",
+      "Set up agent": "配置智能体"
+    }
+  },
+  {
+    "selector": ".merlin-panel-heading > button.merlin-panel-control-btn",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Fill canvas": "占满画布",
+      "Restore panel": "还原面板"
+    }
+  },
+  {
+    "selector": ".merlin-content-rail-grip.merlin-split-handle",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#121:5615fefff7155038": "拖动调整大小，拖向窗口边缘可关闭。按左右方向键微调，双击可收窄或加宽。"
+    }
+  },
+  {
+    "selector": ".media-library .ui-empty-state > :is(strong,p)",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "No media yet": "暂无媒体",
+      "#67:31ee5e1c0e859164": "在此处导入或生成媒体，也可以选择“位置 → 我的画布”。"
+    }
+  },
+  {
+    "selector": "[role=\"tooltip\"] :is(div,span,p,strong,small),[role=\"tooltip\"]",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Auto frame generations: on": "自动将生成结果放入框架：开",
+      "Auto frame generations: off": "自动将生成结果放入框架：关",
+      "#66:da4c90f9c4edba76": "新结果会放入第一个输入卡片所在的框架，或放入新建的框架。",
+      "#50:9c775b7be464809f": "新结果直接放在画布上，不放入框架。",
+      "Click to place new results loose": "点击后将新结果直接放在画布上",
+      "Click to put new results in frames": "点击后将新结果放入框架",
+      "#75:c81ff4faee74d026": "选择工具架的输出类型，可直接生成或使用该类型的脚本。",
+      "#47:70f70c3c3f19eb95": "点击选择，最近使用的工具排在前面",
+      "Improve my prompt: on": "优化提示词：开",
+      "Improve my prompt: off": "优化提示词：关",
+      "#160:dbb03900134fce6e": "生成前，智能体会保留你的要求，针对所选模型调整提示词。关闭后将使用原文。",
+      "#107:e9d822584804a4b3": "使用默认文本模型优化提示词后再生成。关闭后将使用原文。",
+      "#46:4a62f5f40cf86689": "智能体完成本轮操作后可用",
+      "Click to send your prompt as typed": "点击后发送原始提示词",
+      "Click to let the agent improve it": "点击后让智能体优化提示词",
+      "Open or browse (Ctrl+Shift+O)": "打开或浏览（Ctrl+Shift+O）",
+      "#165:fc4a54b5d6ceec1a": "展开的框架平时只显示图标、名称和卡片数量。将指针移到框架上或选中框架时显示工具。关闭后始终显示工具。",
+      "#173:5e900d8c8da0bc47": "模型选择器优先显示已置顶的模型。开启后，某项能力已有置顶模型时，只列出这些模型。搜索仍可找到全部模型。",
+      "#108:fd3a54f8d2a12911": "在“最近使用”中显示上次选择的五个模型，关闭后隐藏该分组。",
+      "#270:63da81345db5daa9": "新卡片使用同系列首选模型中可运行的最新版本，不固定为上方所选版本。模型档次保持不变，已有卡片沿用原版本。",
+      "#161:8a6d395633f2f292": "选择应用的界面语言。默认跟随虚幻编辑器，在编辑器外则跟随系统。没有对应译文时使用英文。",
+      "Save (Ctrl+S)": "保存（Ctrl+S）",
+      "Text (T)": "文本（T）",
+      "#38:abb5de4968292743": "切换、保存或重置面板布局",
+      "#40:0c8b73a5352ffe4d": "在画布任意位置放置文本便笺",
+      "#39:a6c38db96f9cfa09": "拖出框架，将框内的卡片编为一组",
+      "#39:92e6360f40f98a00": "添加卡片、节点图、容器和文件",
+      "#108:c1c3876bb99cd377": "设置根画布与卡面设计器的网格背景色，默认为 #31343F。",
+      "#303:0ef1553469d71f43": "设置根画布与卡面设计器的吸附网格点颜色。两者共用画布背景，建议根据上方的背景色调整网格点对比度。",
+      "#75:e8ca00ecaeccfe3f": "设置工作流或子图的网格背景色，默认为 #15171C。",
+      "#45:90def04886c1ba39": "设置工作流或子图的吸附网格点颜色。",
+      "#130:fcba3752a81c0df1": "设置框架的默认颜色（#373737）。从标题栏单独指定过颜色的框架会保留原色。",
+      "#290:daa68fb2a1c4071d": "选择卡片类型颜色的显示方式。默认使用渐变色，纯色会用较暗的类型颜色填满标题栏，中性色仅为左上角图标着色。卡片其余部分保持原样。",
+      "#61:9043cd5e52eed988": "使用触控板时可关闭此项，改用滚动手势平移画布。",
+      "#112:69f69960d4f8c0c5": "设置画布和节点图的最大放大比例，步长为 10%。100% 为原始大小，超过后会对媒体进行插值。",
+      "#135:71d3c3747524a30c": "调整画布和节点图的滚轮与拖动缩放速度，默认为 1×。触控板双指缩放始终跟随手指移动。",
+      "#249:5c960e8d8ef47020": "将生成结果放进第一个输入所在的框架，必要时创建框架。一次导入或拖入多个文件时也会分组。关闭后，结果直接放在画布上。智能体默认遵循此设置，也可按你的要求放置。",
+      "#304:eabb5c840e741cf3": "缩小画布时保持标题栏大小，便于阅读。关闭后标题栏随卡片缩放。卡片下方的工具栏和内部箭头在缩小时始终保持大小，关闭本项后放大到 100% 即停止增长。",
+      "#114:2f2d5c14a90f4bec": "在使用功能时显示简短提示。已关闭或已学会的提示不会重复出现。此设置不影响悬浮提示。",
+      "#139:891c19c606055546": "清除批注草稿或时间线片段批注前询问。删除展开查看器中已保存的批注图层时始终需要确认。",
+      "#102:dc041bbe4804796a": "鼠标停留在按钮、卡片和设置项上时显示说明。关闭后，整个应用都将隐藏悬浮提示。",
+      "#348:a893f777d43d3537": "右键单击文本框时显示浏览器菜单，可从中选择拼写建议。在虚幻编辑器中，卡片和检查器的提示词框会显示剪切、复制和粘贴。关闭后，右键单击文本也会打开画布菜单。",
+      "#155:9c7971a2288a0ad8": "使用平滑的贝塞尔曲线连接引脚。每条线都是一条完整曲线，无法单独调整线段。",
+      "#267:f0bd5041a86f74bc": "为没有单独视图的节点选择显示方式。紧凑模式只显示端口，设置放在详情面板中。扩展模式在节点上显示所有设置。其他模式可显示未用端口和可能的端口。右键单击节点，选择“节点视图”可单独调整。",
+      "#170:9464eb5bd880601e": "选中卡片即可通过虚幻引擎或浏览器实时预览网格模型。关闭后卡片显示静态缩略图，打开查看器才能查看 3D 效果。",
+      "#164:5785e5eb69aee111": "标记下次运行时需要重新计算的卡片，悬停可查看原因。右键单击卡片并选择“保留缓存结果”可继续使用缓存。",
+      "#126:9462e99e5ce8aa29": "在画布上显示 10 像素网格。启用网格吸附后，隐藏网格也会吸附。节点图始终显示网格点。",
+      "#146:d9476508be95922c": "移动卡片、框架或便笺或调整其大小时，将边缘吸附到 10 像素网格。关闭后按整像素定位。对齐和整理操作始终使用网格。",
+      "#321:9019644d86351b6f": "移动或调整卡片、框架、便笺时，辅助线会标出对齐的边缘，两端带标记的短线表示与相邻卡片相隔一个标准间距。关闭此项或按住 Shift 时只使用网格。",
+      "#232:0ed964d469323585": "将对象吸附到其他卡片的边缘、中心或相距一个标准间距的位置。关闭后，手动移动到对齐位置仍会显示辅助线，调整大小时则隐藏。按住 Shift 可暂时关闭对齐。",
+      "#70:0ce9204de856e292": "开始生成时清空提示词、设置、输入和批次。",
+      "#350:731aaea728f4cb89": "每个生成结果都会记录节点图快照，稍后可将其重建为新画布。选择“整个画布”可保留完整工作环境，选择“仅上游”只记录生成该结果所需的节点，其他编辑不会产生额外快照。",
+      "#134:52bead38283ba9ff": "将带有签名的 C2PA 清单写入下载的资产，记录模型、提示词和所有输入来源。无法嵌入清单的格式（",
+      ") get a": "）会在同一目录生成",
+      "#69:b8d0346013ea9649": "附属文件。Unreal Canvas 为每次安装单独创建",
+      "self-signed": "自签名",
+      "#217:8b0c9fb1c96628c0": "身份。验证者能检测到资产被篡改，但签名者不在公共信任列表中，会显示为不受信任。签名失败时仍会导出未签名的资产。",
+      "#371:57cb3a5d6eedd0d6": "将生成文件的节点图写入 C2PA 清单，导入该文件后可将节点图重建为新画布。“仅上游”只写入参与生成的卡片，“整个画布”写入快照记录的全部内容。节点图含有卡片设置、提示词和文件路径，",
+      "#37:c40d73109cc31a6e": "拿到文件的人都能读取这些信息",
+      "#95:d52e742cbc572a4d": "。节点图引用的文件不会随附，在其他电脑上还原后，相应卡片将为空。",
+      "#119:faff86c727a571a8": "加载工具箱时会搜索所有文件夹，代码脚本还会递归搜索子文件夹。前两行固定，",
+      "is this machine's own library, and": "是本机资源库，",
+      "#153:516f48535644d4e1": "是“复制到共享位置”的发布目录，建议指向团队共享盘。下方的其他文件夹可自行命名。",
+      "#59:d25209aa5cf9a394": "新建项目只保存到标为“默认”的文件夹",
+      "#134:4a32ceaf677c7ad6": "。初始默认位置为本地资源库，可用“设为默认”更改。已有项目会保存到原位置。",
+      "#63:6dea6d13e71ee426": "配置或检查 Claude Code、Codex 及支持的 API 服务商。",
+      "#128:e4143e20255c94d9": "指定新建本地对话时使用的上下文。首条消息发出前可在模型菜单中更改，之后该对话会保留所选上下文。",
+      "#198:0063422ccba09f3d": "Claude Code 仅加载 Unreal Canvas 的设置、工具和指令，以及你的 Claude Code 登录和连接设置。仍可能载入工作目录中保存的记忆。",
+      "#209:d90e3cf2f3a02445": "Codex 只使用你的登录和模型设置。不会加载个人 MCP 服务器、插件、钩子、规则、记忆、AGENTS.md 或技能。仅保存在系统密钥环中的登录信息不会带入。",
+      "#292:1f2e3ed94da4fb02": "Claude Code 还会加载用户设置、钩子、权限规则、插件、技能、命令、CLAUDE.md、用户范围的 MCP 服务器和插件提供的 MCP 服务器。文件和终端工具对 Claude 文件夹只有读取权限。",
+      "#117:b0ed66cd9251deb7": "Codex 使用你的完整配置，包括设置、MCP 服务器、插件、钩子、规则、记忆、AGENTS.md 和技能。",
+      "#107:b451d83fb3a3fe6d": "可选。留空时从 PATH、登录 Shell 或常用安装目录自动查找 Claude Code。",
+      "#101:fd8776745311d379": "可选。留空时从 PATH、登录 Shell 或常用安装目录自动查找 Codex。",
+      "#96:0655e2760023a3f2": "可选。留空时从 PATH 或常用安装目录自动查找 Gemini CLI（ACP）。",
+      "#98:7d885a3dd17e09fc": "可选。留空时从 PATH 或常用安装目录自动查找 Cursor Agent（ACP）。",
+      "#94:a89fde1bbec8897a": "可选。留空时从 PATH 或常用安装目录自动查找 OpenCode（ACP）。",
+      "#97:78f2712fde56c261": "可选。留空时从 PATH 或常用安装目录自动查找 Antigravity（ACP）。",
+      "#53:44e6e4340ee052ca": "兼容 ACP 的智能体的完整路径或命令名。",
+      "#80:2a963414e400fd74": "启动自定义 ACP 智能体时传入的参数，例如 acp。多个参数用空格分隔。",
+      "#101:97b0438936cc7069": "允许在画布上显示浮动的智能体对话气泡。关闭后，对话将在智能体面板中打开。",
+      "#138:bca12818cf5f8b49": "在智能体面板中显示任务和活动列表。关闭后，列表、相关链接及消息、任务和活动之间的切换控件将被隐藏。",
+      "#63:cac5f2d5a12a9319": "可以对智能体说“请记住，我希望回复简洁”。",
+      "#113:ba89ba35e1dc9e6a": "选中参考媒体，告诉智能体“这些图片定下了绘本的风格”或“这个角色叫 Mara”。",
+      "#234:3a5be3c8bab0f421": "可选。在虚幻引擎中或连接到编辑器时，视频处理使用引擎的媒体转码器，时间线片段裁剪和胶片条预览仍需 ffmpeg。其他环境均需 ffmpeg。留空时使用系统 PATH。",
+      "#104:f71f15ca9d70639f": "右键单击网格模型，选择“编辑 → 发送到 → Blender”时使用。留空可自动检测标准安装目录。",
+      "#239:61f0fda346fc305f": "自动检测常用安装位置中的 Photoshop、Krita、Affinity Photo、GIMP 和 Paint.NET。使用其他程序或目录时请点击“浏览”。Unreal Canvas 会监视该文件，每次保存都添加一个版本。",
+      "#160:42372952b7c0e077": "ComfyUI 卡片默认使用此服务地址，可在卡片的“服务器 URL”中单独指定。模型菜单中“ComfyUI（本地）”下的模型也使用此地址。",
+      "#473:03b0007a31b4f5bf": "本机服务通过地址与卡片通信。运行任务或智能体请求启动时，如果地址没有响应，Unreal Canvas 会用保存的命令启动服务，并在退出或点击“停止”时关闭由它启动的服务。程序类型以添加时的选择为准，系统不会核验。这里会列出你和经你授权的智能体保存的所有条目。",
+      "#75:f8d19da284f3f6f5": "所有 AI 模型子目录（SAM2、DA3、姿态拟合）的根目录。可通过",
+      "#38:22f16bebceb9fe6b": "设置。在虚幻引擎中，请修改插件设置中的",
+      "#39:d67d41dcde44d2d7": "。独立运行时请设置",
+      "#42:f87b1c6af6b61745": "。更改后请重启 Unreal Canvas。",
+      "#177:77392c0648046df1": "姿态拟合工作进程的 Python 虚拟环境路径。留空时从用户应用数据目录自动检测。首次初始化 dino_pose 和 FastAPI 依赖约需 5 至 10 分钟。",
+      "#120:62e677d48b25b548": "显示可选姿态拟合工作进程的状态。首次执行姿态拟合时自动启动，随后由宿主管理。"
+    }
+  },
+  {
+    "selector": "[role=\"tooltip\"] strong",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Clean context": "空白上下文",
+      "Personal context": "个人上下文"
+    }
+  },
+  {
+    "selector": "body > [role=\"tooltip\"] > div > div > div > span:first-child",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Image Size": "图像尺寸"
+    }
+  },
+  {
+    "selector": "body > [role=\"tooltip\"]:has(> code + code)",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "or": "或"
+    }
+  },
+  {
+    "selector": "body > [role=\"tooltip\"] > em",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "AI Models Search Paths": "AI 模型搜索路径"
+    }
+  },
+  {
+    "selector": ".merlin-content-results .merlin-rail-body-content > .ue-menu[role=\"menu\"] button.ue-menu-item > .ue-menu-label",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "View": "视图"
+    }
+  }
+]

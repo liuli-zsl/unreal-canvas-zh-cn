@@ -1,0 +1,413 @@
+[
+  {
+    "selector": ".credentials-section > .ui-empty-state",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#58:a430d1e005d8f632": "还没有服务商。添加后即可在卡片中使用它提供的模型。"
+    }
+  },
+  {
+    "selector": ".model-provider-row .credential-row-status",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Not installed": "未安装",
+      "Not available": "不可用",
+      "Connected": "已连接",
+      "Not set up": "未配置",
+      "Ready": "就绪"
+    }
+  },
+  {
+    "selector": ".model-provider-connection-note",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#121:d8a36544b38ebddf": "尚未安装 Depth Anything 3。下次虚幻引擎提示“下载其他 Unreal Canvas 组件”时，确认下载即可安装。",
+      "#44:ee59cea905579854": "在本机运行，无需凭据。",
+      "#46:428154a14ff4bcc7": "当前操作系统无法运行该服务商的模型。",
+      "No credential needed.": "无需凭据。"
+    }
+  },
+  {
+    "selector": ".model-provider-row > button[role=\"switch\"]",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#74:dfd666d13d4fa9b7": "启用该服务商的模型路由，保留已保存的凭据。",
+      "#70:c751bbff77da45ec": "停用该服务商的模型路由，保留已保存的凭据。",
+      "#92:c063d44a52f0fec1": "启用该服务商的模型路由和媒体库，保留已保存的凭据。",
+      "#88:2405e6058da015d2": "停用该服务商的模型路由和媒体库，保留已保存的凭据。",
+      "Saving provider setting…": "正在保存服务商设置…"
+    }
+  },
+  {
+    "selector": ".settings-window-body main .settings-tabs[role=\"tablist\"]",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Media": "媒体类型"
+    }
+  },
+  {
+    "selector": ".settings-window-body main:has(.settings-tabs) button.ui-btn",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Add model…": "添加模型…",
+      "More ▾": "更多 ▾",
+      "Refresh models": "刷新模型"
+    }
+  },
+  {
+    "selector": ".settings-window-body main:has(.settings-tabs) label.ui-check > span",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Require Model Approval for Use": "仅允许使用已批准的模型"
+    }
+  },
+  {
+    "selector": ".settings-window-body main div:has(> label.ui-check),.settings-window-body main div:has(> div > label.ui-check)",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#128:9685b7f0cdb8ab53": "启用后，模型须经批准才能使用。关闭后可使用所有可用模型，仍可查看和更改审批决定。"
+    }
+  },
+  {
+    "selector": ".settings-window-body main .merlin-panel-search input",
+    "fields": [
+      "placeholder",
+      "aria-label"
+    ],
+    "entries": {
+      "#38:b748c5560c811209": "搜索模型、服务商或路由 ID…"
+    }
+  },
+  {
+    "selector": ".model-catalog-choice-headings > span",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Approval": "审批",
+      "Pin": "置顶",
+      "Default": "默认"
+    }
+  },
+  {
+    "selector": ".model-catalog-choice-headings > span,.model-actions-rail button,.model-catalog-row .ui-badge",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#70:fd21589d5fd23f0d": "该类卡片的默认模型。新建卡片和智能体都会优先使用它。",
+      "#75:01340703d7289c6c": "由你批准或阻止该模型，仅在要求审批时生效。",
+      "#51:c67444f2cddc1c73": "置顶此模型，在模型选择器中优先显示。",
+      "#55:29edc8f982d1b8de": "已在模型选择器中置顶。点击取消置顶。",
+      "#40:ca9baa643d27cdb0": "这是你使用此功能时的首选模型。",
+      "#81:3486894593e2b991": "设为此功能的首选模型。新建卡片和智能体会优先使用它。",
+      "#119:3c3002104eb2f116": "批准此模型后，你和智能体都可以在要求审批的场景中使用它。重启后仍然有效。",
+      "#39:d45be98ea27a25b0": "你已批准此模型。点击可撤回。",
+      "#90:ad61c3e88bc00ce9": "要求审批时，阻止你和智能体使用此模型。重启后仍然有效。",
+      "#62:18c7a7d15590a77f": "要求审批时，此模型已被你阻止。点击可解除。",
+      "The route this model runs on here": "当前运行此模型所用的路由。",
+      "#92:7a5a4d93affa201f": "要求审批时阻止使用此路由，模型将改用其他路由。重启后仍然有效。",
+      "#68:9307709b8f2e8944": "要求审批时，此路由已被你阻止。点击可解除。",
+      "#48:31408da452b9d7f1": "正在检查服务商访问权限并保存你的审批决定。",
+      "#48:c21532b9ebaec581": "这是你添加的模型，展开此行可移除。"
+    }
+  },
+  {
+    "selector": ".model-actions-rail button,.model-actions-rail [role=\"group\"]",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Pin to model pickers": "在模型选择器中置顶",
+      "Unpin from model pickers": "取消在模型选择器中置顶",
+      "Your favorite for this capability": "此功能的首选模型",
+      "#43:54ca9303840cdd31": "设为此功能的首选模型",
+      "Your rating of this model": "你对该模型的审批决定",
+      "Approved by you": "你已批准",
+      "Approve": "批准",
+      "Block": "阻止",
+      "Blocked by you": "你已阻止",
+      "Saving your rating…": "正在保存审批决定…",
+      "Route controls": "路由设置",
+      "Block this route": "阻止此路由",
+      "Route blocked by you": "你已阻止此路由",
+      "Remove saved approval": "移除保存的批准记录"
+    }
+  },
+  {
+    "selector": ".model-catalog-row :is([data-testid=\"model-state\"],[data-testid=\"route-state\"],.model-route-title) > .ui-badge,.model-picker-menu [data-testid=\"model-state\"] > .ui-badge",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Ready": "可用",
+      "Unavailable": "不可用",
+      "In use": "使用中",
+      "Cards only": "仅限卡片",
+      "Needs a key": "需要密钥",
+      "Provider denied": "服务商拒绝访问",
+      "Retired": "已停用",
+      "Preferred for this category": "此类别的首选模型",
+      "Saving…": "正在保存…"
+    }
+  },
+  {
+    "selector": ".model-routes > div,.model-routes .model-definition-hint,.model-routes button.ui-btn--secondary,.model-catalog-row .model-definition-toolbar button",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Provider routes": "服务商路由",
+      "Worker definition": "工作进程定义",
+      "Add route…": "添加路由…",
+      "No provider routes.": "没有可用的服务商路由。",
+      "Revert images": "还原图像输入",
+      "Enable images": "启用图像输入",
+      "Remove model…": "移除模型…",
+      "Removing…": "正在移除…"
+    }
+  },
+  {
+    "selector": ".merlin-panel-settings > .ue-menu[role=\"menu\"]",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "More model actions": "更多模型操作"
+    }
+  },
+  {
+    "selector": ".merlin-panel-settings > .ue-menu .ue-menu-label",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Refresh models": "刷新模型",
+      "Refreshing…": "正在刷新…",
+      "Definition files…": "定义文件…"
+    }
+  },
+  {
+    "selector": ".merlin-panel-settings > .ue-menu > button.ue-menu-item",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#65:f7482c35d0d48e74": "重新读取所有模型定义和各服务商提供的模型。",
+      "#82:1b93baec2cfdfce0": "打开定义模型、路由和工作进程的文件，可查看或修改其内容。"
+    }
+  },
+  {
+    "selector": "[role=\"dialog\"]:has(> .model-add-options)",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Add model": "添加模型"
+    }
+  },
+  {
+    "selector": ".model-add-options :is(h3,button,.model-definition-hint)",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Add model": "添加模型",
+      "Browse available models…": "浏览可用模型…",
+      "Add custom model or route…": "添加自定义模型或路由…",
+      "#65:140afcc753a7ca0b": "浏览服务商提供的模型，将所选模型添加到列表。",
+      "#101:ebab1c9f533bf8ac": "当前服务商均未提供可浏览的模型目录。请先添加支持目录的服务商。",
+      "#90:4820bd5e7fce8976": "粘贴 JSON、导入文件，或让智能体根据 API 文档编写定义。"
+    }
+  },
+  {
+    "selector": ".model-add-options button",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Close (Esc)": "关闭（Esc）",
+      "#101:ebab1c9f533bf8ac": "当前服务商均未提供可浏览的模型目录。请先添加支持目录的服务商。"
+    }
+  },
+  {
+    "selector": "button.model-picker-trigger",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#47:935902c5c41b5627": "尚未连接服务商。请先在设置中添加。"
+    }
+  },
+  {
+    "selector": ".model-picker-search button",
+    "fields": [
+      "aria-label",
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Manage models": "管理模型"
+    }
+  },
+  {
+    "selector": ".model-picker-menu .model-picker-list[role=\"listbox\"],button.model-picker-trigger",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Model": "模型",
+      "Image generation": "图像生成",
+      "Image upscaling": "图像放大",
+      "Video generation": "视频生成",
+      "Video upscaling": "视频放大",
+      "Audio generation": "音频生成",
+      "Depth estimation": "深度估计",
+      "Text generation (LLM)": "文本生成（LLM）",
+      "Mesh generation": "网格生成",
+      "Splat generation": "高斯泼溅生成",
+      "Rigging (auto-rig)": "自动绑定"
+    }
+  },
+  {
+    "selector": ".model-picker-list .ue-menu-note,.model-picker-list .ue-menu-heading,.model-picker-list > .ue-menu-item > .ue-menu-label",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "No providers connected.": "尚未连接服务商。",
+      "Manage models…": "管理模型…",
+      "Add provider…": "添加服务商…",
+      "Recent": "最近使用",
+      "Pinned": "已置顶",
+      "All models": "所有模型",
+      "No matching models": "没有匹配的模型"
+    }
+  },
+  {
+    "selector": ".credentials-section p[role=\"status\"]",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Checking which keys are set…": "正在检查已配置的密钥…"
+    }
+  },
+  {
+    "selector": ".settings-pane-header > p",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#60:46b926e21cf1da18": "管理服务商连接、路由优先级和支持的媒体类型。",
+      "#144:2aeabfed34e42b61": "查找模型，选择运行方式，管理审批和模型选择器。展开路由可查看并自定义其定义。"
+    }
+  },
+  {
+    "selector": ".settings-group-header h3",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Model providers": "模型服务商"
+    }
+  },
+  {
+    "selector": ".model-provider-list > p.model-provider-help",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#416:44130c35c5ab8ea1": "在这里管理各服务商的 API 密钥和登录信息。共享凭据统一管理，保存的凭据存入系统密钥库，.env 和 --keys-file 中的值优先。关闭服务商会停用其模型路由，保留凭据。拖动可调整优先级。同一模型可通过多个服务商运行时，优先使用排在前面且已连接的服务商。已有卡片保留原来的路由。"
+    }
+  },
+  {
+    "selector": "button.model-provider-reset",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Reset order": "重置顺序"
+    }
+  },
+  {
+    "selector": ".model-provider-row .credential-row-actions button",
+    "fields": [
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#42:75a4ccb88c08c945": "刷新状态并检查服务商设置"
+    }
+  },
+  {
+    "selector": ".settings-window-body .model-definition-actions button",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Add model…": "添加模型…",
+      "More": "更多"
+    }
+  },
+  {
+    "selector": ".model-catalog-actions-heading > span",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Your choices": "你的选择"
+    }
+  },
+  {
+    "selector": ".settings-group-body article > p > strong",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Agent check:": "智能体检查："
+    }
+  },
+  {
+    "selector": ".settings-group-body article > details > div",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Canvas:": "画布：",
+      "· Item:": "· 项目："
+    }
+  },
+  {
+    "selector": ".settings-window-body main > div > div > div > div > span > div",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#81:851fa92791bd75e0": "恢复侧栏、关闭查看器、关闭展开的框架或返回上一级",
+      "#197:aa875946812079d2": "先撤销“占满画布”，将查看器移回侧栏。继续按键会依次关闭查看器工具或对比视图、查看器和已展开的框架（从最内层开始），最后返回上一级画布。"
+    }
+  }
+]

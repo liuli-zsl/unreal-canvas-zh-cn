@@ -1,4 +1,5 @@
 const sections: Record<string, string> = {
+  'New cards': '新建卡片', 'Model pickers': '模型选择器',
   'Canvas & interaction': '画布与交互', 'Grid & alignment': '网格与对齐',
   'Toolbox library paths': '工具箱资源库路径', 'Custom fields': '自定义字段',
   'Editors & tools': '编辑器与工具', 'Local servers': '本地服务器',

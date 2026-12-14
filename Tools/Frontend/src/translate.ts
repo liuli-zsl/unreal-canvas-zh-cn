@@ -19,6 +19,9 @@ import { translateNodeHover } from './node-hover';
 import { translatePanelDetails } from './panel-details';
 import { isAgentChatChrome, translateAgentChat } from './agent-chat';
 import { translateAgentModelPlaceholder, translateAgentSettings } from './agent-settings';
+import { translateV1Settings } from './v1-settings';
+import { translateV1Workspace } from './v1-workspace';
+import { translateSetupFlow } from './setup-flow';
 
 export interface Group {
   selector: string;
@@ -28,10 +31,11 @@ export interface Group {
 type Entry = { original: string; displayed: string };
 type Rule = { selector: string; translation: string };
 const attributes = ['title', 'aria-label', 'aria-description', 'placeholder', 'data-tooltip', 'data-title-tip', 'alt'];
-const scopeAttributes = ['class', 'role', 'contenteditable', 'translate', 'data-testid', 'data-package-row', 'data-value', 'data-role', 'disabled', 'aria-checked'];
+const scopeAttributes = ['class', 'role', 'contenteditable', 'translate', 'data-testid', 'data-package-row', 'data-value', 'data-role', 'data-solo', 'data-model-provider', 'disabled', 'aria-checked'];
 const protectedContent = 'script,style,pre,code,.cm-content,.view-lines,[translate="no"],[data-merlin-text-surface],.canvas-card-header,.agent-attention-preview,.agent-assignee-name,.agent-current-task-title,.merlin-scripts-name,.credential-row-label,.merlin-ops-name';
 const editableContent = '[contenteditable]:not([contenteditable="false"]),input,textarea,[role="textbox"]';
 const searchMessageStart = 'No settings in this category match “';
+const searchEndLength = 73;
 const searchEndId = '38f7650709e6c304';
 const searchMessageStartZh = '当前分类没有与“';
 const searchMessageEndZh = '”匹配的设置。要搜索其他分类，请先在左侧选择。';
@@ -81,7 +85,10 @@ export function localize(doc: Document, dictionary: Group[], readCanvas?: () => 
       // A user's message can contain the same strings as any of the system controls.
       if (isAgentChatChrome(element, field)) translated = translateAgentChat(element, field, english, node);
     } else if (english && (candidates || splitMessage || english === '(' || /[A-Za-z]/.test(english))) {
-      translated = translateAgentSettings(element, field, english, node);
+      translated = translateV1Workspace(element, field, english, node, readCanvas);
+      if (translated === undefined) translated = translateV1Settings(element, field, english, node);
+      if (translated === undefined) translated = translateSetupFlow(element, field, english);
+      if (translated === undefined) translated = translateAgentSettings(element, field, english, node);
       if (translated === undefined) translated = translateAgentChat(element, field, english, node);
       if (translated === undefined) translated = translateEditorConnection(element, field, english, node);
       if (translated === undefined) translated = translateGeometryMenu(element, field, english);
@@ -104,7 +111,11 @@ export function localize(doc: Document, dictionary: Group[], readCanvas?: () => 
         translated = candidates?.find(rule => element.matches(rule.selector))?.translation ?? translateDynamic(element, field, english);
       }
     }
-    if (field === 'text' && isSettingsSearchMessage(element)) {
+    if (field === 'text' && english?.startsWith(searchMessageStart) && !node.nextSibling && !node.previousSibling
+      && element.matches('.settings-window-body > main > p') && copyId(english.slice(-searchEndLength)) === searchEndId) {
+      // 1.4 interpolates the query into a single localized message.
+      translated = searchMessageStartZh + english.slice(searchMessageStart.length, -searchEndLength) + searchMessageEndZh;
+    } else if (field === 'text' && isSettingsSearchMessage(element)) {
       // React renders the user's query as a separate text node between these labels.
       translated = undefined;
       if (node === element.firstChild) translated = searchMessageStartZh;
@@ -114,13 +125,18 @@ export function localize(doc: Document, dictionary: Group[], readCanvas?: () => 
       const packageName = element.closest('[data-package-row]')?.getAttribute('data-package-row');
       const modelName = element.querySelector(':scope > [data-testid="provider-icon"]');
       const tabAction = (isTabCloseAttribute(element, field) && english?.startsWith('Close '))
+        || (field === 'aria-description' && english === 'Double-click to rename' && element.matches('.merlin-canvas-tab > span'))
         || (field === 'title' && element.matches('.merlin-canvas-tab > span') && english?.endsWith(' — Double-click to rename'));
+      const providerLabel = field === 'text' && element.matches(
+        '.setup-flow-credentials .credential-row-label > .credential-row-text > div,' +
+        '.model-provider-row[data-model-provider="local"] > .model-provider-connections > .credential-row > .credential-row-label');
+      const deckAction = field === 'aria-label' && element.matches('.canvas-card-header button.canvas-card-deck-action');
       const emptyTextInputHint = field === 'text' && english === 'Double-click to edit' && translated === '双击编辑'
         && element.matches('.text-input-rich[data-merlin-text-surface] > span:only-child') && !element.closest('[contenteditable]');
       if (english === packageName || modelName || element.matches('[data-testid="provider-icon"]')
         || (element.closest('.agent-model-name') && !(field === 'text' && english && translateAgentModelPlaceholder(element, english)))
         || (element.closest(toolboxScriptNameSelector) && !toolboxScriptName)
-        || (element.closest(protectedContent) && !emptyTextInputHint) || (element.closest('.merlin-canvas-tab') && !tabAction)
+        || (element.closest(protectedContent) && !emptyTextInputHint && !providerLabel && !deckAction) || (element.closest('.merlin-canvas-tab') && !tabAction)
         || (field === 'text' && element.closest(editableContent + ',option[value="custom"]'))) translated = undefined;
     }
     if (translated && original && english) {

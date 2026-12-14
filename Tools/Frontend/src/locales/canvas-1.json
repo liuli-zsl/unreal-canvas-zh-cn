@@ -97,7 +97,7 @@
     }
   },
   {
-    "selector": "button.model-picker-trigger.nokey[role=\"combobox\"][title=\"No provider connected yet. Add one in Settings.\"] > .model-picker-value",
+    "selector": "button.model-picker-trigger.nokey[role=\"combobox\"]:is([title=\"No provider connected yet. Add one in Settings.\"],[title=\"尚未连接服务商。请先在设置中添加。\"],[data-title-tip=\"No provider connected yet. Add one in Settings.\"],[data-title-tip=\"尚未连接服务商。请先在设置中添加。\"]) > .model-picker-value",
     "fields": [
       "text"
     ],
