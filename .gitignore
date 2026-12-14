@@ -3,6 +3,7 @@ node_modules/
 Intermediate/
 Saved/
 /Tools/Artifacts/
+/Tools/Docs/Plan/
 /Tools/Frontend/vendor/
 # Older checkouts can still contain local packages, SDKs and verification evidence.
 /Artifacts/

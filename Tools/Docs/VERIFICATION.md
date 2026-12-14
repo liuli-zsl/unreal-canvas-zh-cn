@@ -4,6 +4,12 @@
 
 历史记录中的路径对应当时的检出。当前版本从 `Tools/Frontend/` 运行前端验证脚本。本机历史截图在 `Tools/Artifacts/Verification/Screenshots/`，原始记录在 `Tools/Artifacts/Verification/Runs/`。
 
+## 0.2.14 · 2026-12-14
+
+使用 Win64 UE 5.9.0（BuildId 61469031）。42 项前端测试通过，已校验 31 条原生补译的源文本哈希、参数和编译结果。引擎的 Marketplace 目录指向仓库，两个未单独指定汉化插件的临时工程均自动挂载插件，注册原生资源和前端目录并正常退出。
+
+隔离运行 Canvas 1.1.0 和 1.4.0，在浏览器检查扩展列表、设置分组和 ComfyUI 导入器共存。另在 1.4.0 打开带有 0.1.32 扩展引用的测试画布，缺失时显示中文说明和原始扩展 ID，加载对应扩展与模板后提示消失。本轮未验收编辑器内嵌窗口、独立 App 或系统输入法。
+
 ## 0.2.13 · 2026-11-24
 
 对照 UE 5.9 Preview 2 和 Canvas 0.24.0 的实际加载资源排查漏译。前端从 [translate.ts](../Frontend/src/translate.ts) 按控件和内容定位系统文案。UE 原生界面从 [NativeShell 词库](../NativeShell/) 生成的资源读取简体中文。

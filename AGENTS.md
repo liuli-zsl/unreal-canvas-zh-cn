@@ -2,12 +2,21 @@
 
 本文件适用于插件仓库。用户安装和迁移步骤见 [README.md](README.md)，已验证的发布历史见 [CHANGELOG.md](Tools/Docs/CHANGELOG.md)。
 
+## README 写作约定
+
+首页写给要在 UE 中打开中文 Canvas 的用户。以插件描述文件、加载模块、前端清单和构建脚本为准，分开说明工程安装和引擎目录联接。核对首次打开时的中文设置、版本、命令与相对链接。维护者和反馈渠道沿用仓库已有声明，下载链接只指向实际发布的附件。
+
+## 提交和本地计划
+
+- 维护根目录的 `README.md`、`AGENTS.md` 和 `Tools/Docs/CHANGELOG.md`。每次提交都从上一提交的 `UnrealCanvasZhCN.uplugin` 递增整数和显示版本，包括文档修改。在变更记录顶部写明版本、日期和实际变化。核对暂存差异，标题及可选正文逐项中英文对照，中文在前。默认本地提交，明确要求后才推送或发布。
+- 需要计划时按任务名写在 `Tools/Docs/Plan/`，恢复时先读并随进度更新。私有计划不进入提交、对外文档和打包产物，单独修改时免升版、变更记录和提交。用 `git check-ignore -v --no-index -- Tools/Docs/Plan/example.md` 和 `git ls-files -- Tools/Docs/Plan/` 核对忽略规则和空索引。
+
 ## 阅读顺序与边界
 
 1. 从 `UnrealCanvasZhCN.uplugin`、`Source/UnrealCanvasZhCN/UnrealCanvasZhCN.Build.cs` 和模块的 `Private/UnrealCanvasZhCNModule.cpp` 检查支持的平台、加载阶段和依赖。Bridge 在引擎初始化结束时启动服务，独立 App 继承启动它的编辑器进程环境。
 2. 前端工作目录为 `Tools/Frontend/`。从该目录的 `manifest.json`、`src/index.ts`、`src/dictionary.ts` 到 `src/locales/` 跟踪前端加载。动态文案规则与保护逻辑从 `src/translate.ts` 进入。`@merlin/plugin-api` 由宿主供应。
 3. 前端的 `scripts/build.mjs` 将 JS 直接写入随包资源目录。从仓库根目录的 `Tools/Packaging/package.py` 检查发布文件清单和原生模块凭据。用户数据目录里的手动安装版与工程里的 UE 插件有独立生命周期。
-4. 原生菜单、节点图、查看器、批注及设置的文本键在 `Tools/NativeShell/*.json`。修改后运行 `python Tools/NativeShell/compile.py` 和 `python Tools/NativeShell/verify-native-settings.py --engine <引擎目录>`。两个宿主从主插件的 `Content/Localization/UnrealCanvasShellZhCN/` 读取同一份 `.locres`。独立 App 通过 `Resources/NativeShell/` 中的随包描述文件启用主模块。
+4. 原生词库在 `Tools/NativeShell/*.json`。按当前引擎核对英文源哈希和简体中文缺项，仅把需要补译的键加入 `Tools/NativeShell/Profiles/UE5.9.json`，保留旧词库供对照。修改后运行 `python Tools/NativeShell/compile.py` 和 `python Tools/NativeShell/verify-native-settings.py --engine <引擎目录>`。两个宿主从主插件的 `Content/Localization/UnrealCanvasShellZhCN/` 读取同一份 `.locres`。独立 App 通过 `Resources/NativeShell/` 中的随包描述文件启用主模块。
 
 ## 修改与版本同步
 
@@ -26,6 +35,7 @@
 
 ## 验证与交付
 
+- 引擎安装使用 `Engine/Plugins/Marketplace/unreal-canvas-zh-cn` 指向仓库根目录。用不显式启用汉化插件的临时工程检查引擎挂载、原生词条数和前端搜索路径，同一工程不保留同名副本。
 - 在 `Tools/Frontend/` 执行所有 npm 和 `node scripts/...` 命令。本地 Win64 验收从仓库根目录运行 `.\Tools\Packaging\Build-Plugin.ps1 -EngineRoot <引擎目录>`，核对模块清单的 BuildId。新包和新验证输出分别进入 `Tools/Artifacts/Packages/Builds/` 和 `Tools/Artifacts/Verification/Current/`。公开源码包使用 README 中的 `git archive` 命令。
 - UE 预览版升级时，从该引擎随附的 Canvas Server 核对服务版本和 `plugin-sdk` 类型包。用该引擎的本地化资源重新核对英文原文和键，并在 README 中同步安装包与 BuildId 的对应关系。
 - 在干净的测试工程和 Canvas 数据目录验证发布包，检查加载源为随包扩展。手动安装的同 ID 副本会优先加载。修改 Win64 版本时同步 `Source/UnrealCanvasZhCN/Private/PluginVersion.rc`。

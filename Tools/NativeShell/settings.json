@@ -17,8 +17,8 @@
       "当前用户的项目目标"
     ],
     "RefreshTip": [
-      "71784bf6",
-      "重新扫描所选来源的构建版本"
+      "f98e09d7",
+      "刷新远程构建列表或重新扫描本地目录。最新版本模式下可能下载新构建、提示可用更新，或在版本改变时重启服务。"
     ],
     "Refresh": [
       "5a4f4dc1",
@@ -89,8 +89,8 @@
   },
   "UnrealCanvasRemoteCatalog": {
     "StatusInvalidUrl": [
-      "4106bd0d",
-      "地址格式无效，请检查 HTTPS 仓库地址 {0}。"
+      "c66dab72",
+      "构建服务器地址应使用 HTTPS，路径仅支持字母、数字及 . - _ ~ /。请检查 {0}。"
     ],
     "StatusFetching": [
       "5a6da713",
@@ -381,6 +381,10 @@
     "UnrealCanvasProjectSettings:ExtensionCatalog": [
       "e847668f",
       "扩展目录"
+    ],
+    "EUnrealCanvasBuildSource.Releases": [
+      "abb3fb7d",
+      "Unreal Canvas 发行版（提示更新）"
     ]
   },
   "UObjectToolTips": {
@@ -457,8 +461,8 @@
       "在画布中显示构建版本选择器。"
     ],
     "UnrealCanvasBridgeSettings:BuildSource": [
-      "a44da433",
-      "指定从本机目录还是从远程构建仓库获取版本。"
+      "0116845c",
+      "选择 Canvas 服务的构建来源。本地路径仅扫描指定目录，Artifactory 可下载所选版本。公开版引擎固定使用 Unreal Canvas 发行版，默认运行随包版本，确认更新或选择版本后才下载。"
     ],
     "UnrealCanvasProjectSettings:ExtensionCatalog": [
       "58c98160",

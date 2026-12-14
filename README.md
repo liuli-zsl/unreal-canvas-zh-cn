@@ -4,11 +4,23 @@
 
 **[下载最新正式版](https://github.com/liuli-zsl/unreal-canvas-zh-cn/releases/latest)** · [各版本与更新记录](Tools/Docs/CHANGELOG.md)
 
-本源码版本 **0.2.13** 适用于 Win64、UE 5.9 Preview 2（编辑器 BuildId `60738873`）和 Unreal Canvas 0.24.0。请通过 Epic 安装 Canvas 本体。
+本源码版本 **0.2.14** 适用于 Win64、UE 5.9.0（编辑器 BuildId `61469031`）和 Unreal Canvas 1.1.0、1.4.0。请通过 Epic 安装 Canvas 本体。
 
 ## 安装
 
-1. 选择与插件版本、UE 版本、编辑器 BuildId 和 Canvas 版本匹配的 Win64 预编译 ZIP，例如 `UnrealCanvasZhCN-0.2.11-UE5.9-Win64.zip`。
+**同一套 UE 5.9 下的多个工程共用。** 关闭该版本的编辑器和独立 App。把源码仓库放在工程之外，在仓库根目录先完成[本地构建](#维护者重新生成资源和本地-win64-安装包)。确认各工程的 `Plugins/` 和引擎里没有同名插件，再用 PowerShell 建立目录联接。路径按本机修改。
+
+```powershell
+$market = 'C:\Program Files\Epic Games\UE_5.9\Engine\Plugins\Marketplace'
+New-Item -ItemType Directory -Force -Path $market | Out-Null
+New-Item -ItemType Junction -Path (Join-Path $market 'unreal-canvas-zh-cn') -Target (Get-Location).Path
+```
+
+重启工程，输出日志应显示 `Mounting Engine plugin UnrealCanvasZhCN`。引擎级安装默认启用，工程可在 **编辑 → 插件** 中单独停用。保留联接指向的源码目录。引擎更新后先核对 BuildId，必要时重新编译。
+
+**只用于一个工程。**
+
+1. 选择与插件版本、UE 版本、编辑器 BuildId 和 Canvas 版本匹配的 Win64 预编译 ZIP。当前源码版尚未发布，可从源码构建。
 2. 将 ZIP 直接解压到工程的 `Plugins/`。解压后应能找到 `Plugins/UnrealCanvasZhCN/UnrealCanvasZhCN.uplugin`。
 3. 打开工程，在 **编辑 → 插件** 确认已启用 **Unreal Canvas 简体中文**，按 UE 提示重启。UE 会一同加载 Unreal Canvas Bridge，前端扩展也会自动启用。
 
@@ -20,7 +32,7 @@
 
 - 网页工作区可在 Canvas 的 **设置 → 扩展 → 已安装 → 插件** 中临时关闭汉化。原生菜单跟随宿主界面语言，选择简体中文时使用随包译文。
 - 要停用整个 UE 插件，在 UE 插件面板取消勾选并重启。独立 App 也要退出，再从该编辑器启动。通过桌面直接启动的独立 App 使用它自己的扩展配置。
-- 升级前保存工作并关闭编辑器和独立 App，再替换工程中的插件文件夹。
+- 升级前保存工作并关闭编辑器和独立 App。工程安装时替换原插件目录，目录联接安装时更新源码仓库并重新构建。
 - 升级后重新打开工程，再从该编辑器启动独立 App。Canvas 的实时日志会显示当前插件版本号。
 - 如果以前用 `install.ps1` 手动安装过前端（当前源码入口为 `Tools/Frontend/install.ps1`），Canvas 会优先加载用户目录里的同 ID 副本。迁移时关闭两个宿主，将旧的 `%APPDATA%/com.epicgames.unrealcanvas/plugins/unreal-canvas-zh-cn` 移到 `plugins` 目录之外作为备份，再从 UE 启动。自定义数据目录以该服务 `GET /api/plugins/installed` 的 `installRoot` 为准。
 
@@ -34,7 +46,7 @@
 
 节点图的「逻辑」分类显示内置节点「格式化字符串」和「提取文本」。节点搜索结果与同名自定义节点仍显示英文原名。UE 项目设置中的公共分类标题 `Extensions` 会显示英文，其下方的 Bridge 字段“扩展目录”已有中文。
 
-原生资源按 UE 的本地化文本键生效。UE 插件列表里的官方插件名称和介绍直接读取引擎的 `.uplugin`，随包词库无法覆盖这两个字段。空间批注的部分形状名和由宿主拼接的选项也可能显示英文。脚本菜单中的译名按内置脚本身份匹配。自建脚本及包含自建脚本的文件夹按原名显示。
+缺少扩展时，顶部提示会说明加载状态和处理方式，保留扩展名、ID 和版本号。原生界面优先使用 UE 已提供的简体中文，随包资源按文本键和原文校验值补齐缺项。UE 插件列表里的官方插件名称和介绍直接读取引擎的 `.uplugin`，随包词库无法覆盖这两个字段。空间批注的部分形状名和由宿主拼接的选项也可能显示英文。脚本菜单中的译名按内置脚本身份匹配。自建脚本及包含自建脚本的文件夹按原名显示。
 
 用户卡片名、自定义脚本名、提示词、聊天正文、模型标识及资产路径保留原文。翻译在本机完成。开发时更新了包内词库，可以分别在已打开的 Canvas 窗口进入 **设置 → 扩展 → Unreal Canvas 简体中文 → 重新加载**。
 
@@ -70,13 +82,13 @@ git archive --format=zip --prefix=UnrealCanvasZhCN/ --output="$zip" "refs/tags/$
 | `Tools/Packaging/package.py` | 用显式文件清单生成 Windows UE 插件压缩包。 |
 | `Tools/Artifacts/` | 本机安装包和验收资料，Git 忽略此目录。历史包、截图、原始记录分别放在 `Packages/`、`Verification/Screenshots/` 和 `Verification/Runs/`。 |
 
-维护者修改前端、重生成词库或制作预编译附件时，另需 Node.js 24（含 npm）和 Python 3.10 或以上版本。先从 UE 启动一次官方 Canvas 0.24.0，再在源码根目录运行下面的命令，把示例引擎路径改为本机安装目录。
+维护者修改前端、重生成词库或制作预编译附件时，另需 Node.js 24（含 npm）和 Python 3.10 或以上版本。先从 UE 启动一次官方 Canvas 1.4.0，再在源码根目录运行下面的命令，把示例引擎路径改为本机安装目录。
 
 ```powershell
 .\Tools\Packaging\Build-Plugin.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.9'
 ```
 
-脚本读取本机官方 Canvas 提供的 `unreal-canvas-plugin-api-1.67.0.tgz`，校验锁文件中的 SHA-512，再安装依赖、运行测试、编译和打包。SDK 位于自定义目录时可追加 `-SdkArchive '完整的 SDK 归档路径'`。新 Win64 包保存在 `Tools/Artifacts/Packages/Builds/<ZIP 的 SHA-256>/`，脚本结束时显示完整路径。同版本的不同包各自保留。正式 Release 上传该标签验证过的免编译包，列明插件、UE、Canvas 版本、平台和编辑器 BuildId。源码附件可一同提供。
+脚本读取本机官方 Canvas 提供的 `unreal-canvas-plugin-api-1.95.0.tgz`，校验锁文件中的 SHA-512，再安装依赖、运行测试、编译和打包。SDK 位于自定义目录时可追加 `-SdkArchive '完整的 SDK 归档路径'`。新 Win64 包保存在 `Tools/Artifacts/Packages/Builds/<ZIP 的 SHA-256>/`，脚本结束时显示完整路径。同版本的不同包各自保留。正式 Release 上传该标签验证过的免编译包，列明插件、UE、Canvas 版本、平台和编辑器 BuildId。源码附件可一同提供。
 
 从仓库根目录进入前端工程后，可单独安装依赖、运行测试和构建。
 

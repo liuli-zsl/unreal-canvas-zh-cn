@@ -15,5 +15,6 @@ import mediaDetails from './locales/media-details.json';
 import editorConnection from './locales/editor-connection.json';
 import panelDetails from './locales/panel-details.json';
 import agentSession from './locales/agent-session.json';
+import canvas1 from './locales/canvas-1.json';
 
-export const dictionary = [...agentSession, ...editorConnection, ...panelDetails, ...mediaDetails, ...canvasActions, ...panelActions, ...settingsPreview2, ...settingsActions, ...shelfActions, ...generation, ...editors, ...scriptAuthoring, ...viewers, ...menus, ...panels, ...settings, ...base];
+export const dictionary = [...canvas1, ...agentSession, ...editorConnection, ...panelDetails, ...mediaDetails, ...canvasActions, ...panelActions, ...settingsPreview2, ...settingsActions, ...shelfActions, ...generation, ...editors, ...scriptAuthoring, ...viewers, ...menus, ...panels, ...settings, ...base];

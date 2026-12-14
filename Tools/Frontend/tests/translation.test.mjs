@@ -404,3 +404,43 @@ test('editor picker distinguishes connection actions from project names, level n
   assert.equal(recent.title, 'D:/Save.uproject\nOpens with UE 5.9 (source), D:/UE');
   dom.window.close();
 });
+
+test('Canvas 1 onboarding and package status leave custom names and messages untouched', () => {
+ const {dom,d,stop}=setup('<div class="agent-welcome-content"><h2>Welcome to Unreal Canvas</h2></div>'
+   + '<div data-package-row="Demo"><button class="package-row-toggle"><span>Runs in the app</span></button></div>'
+   + '<div class="generation-shelf-status"><span>No provider connected yet. Add one to start generating.</span></div>'
+   + '<div class="agent-welcome-check-copy"><strong>Agent<em>optional</em></strong></div>'
+   + '<button class="model-picker-trigger nokey" role="combobox" title="No provider connected yet. Add one in Settings."><span class="model-picker-value">No model yet</span></button>'
+   + '<button class="model-picker-trigger" role="combobox"><span class="model-picker-value">No model yet</span></button>'
+   + '<div class="agent-chat-message">Welcome to Unreal Canvas</div><span class="agent-assignee-name">Solo</span>');
+ assert.equal(d.querySelector('h2').textContent, '欢迎使用 Unreal Canvas');
+ assert.equal(d.querySelector('em').textContent, '可选');
+ assert.deepEqual([...d.querySelectorAll('.model-picker-value')].map(e => e.textContent), ['尚无模型', 'No model yet']);
+ assert.equal(d.querySelector('button').textContent, '在应用内运行');
+ assert.equal(d.querySelector('.generation-shelf-status').textContent, '请先连接服务商，再开始生成。');
+ assert.equal(d.querySelector('.agent-chat-message').textContent, 'Welcome to Unreal Canvas');
+ assert.equal(d.querySelector('.agent-assignee-name').textContent, 'Solo');
+ stop();
+ assert.equal(d.querySelector('button').textContent, 'Runs in the app');
+ dom.window.close();
+});
+
+test('missing extension banner preserves the name, version and unrelated text across updates and unload', async () => {
+ const title = 'This canvas uses an extension that is not running here.';
+ const reason = 'Not on this computer. The canvas does not say where it comes from. Ask whoever shared the canvas.';
+ const {dom,d,stop} = setup('<div role="status" data-testid="missing-extensions-banner"><div><div>' + title
+   + '</div><ul><li data-extension-id="comfyimporter.toolbox"><span><strong>Settings</strong>'
+   + '<span> (comfyimporter.toolbox) 0.1.32</span>' + reason + '</span><button>Settings</button></li></ul></div></div><aside>' + title + '</aside>');
+ assert.equal(d.querySelector('div > div > div').textContent, '此画布需要的一个扩展未运行。');
+ const row = d.querySelector('li > span');
+ assert.match(row.textContent, /Settings \(comfyimporter\.toolbox\) 0\.1\.32本机找不到此扩展/);
+ assert.equal(d.querySelector('li button').textContent, '设置');
+ assert.equal(d.querySelector('aside').textContent, title);
+ row.lastChild.nodeValue = 'Turned off.';
+ await tick();
+ assert.equal(row.lastChild.nodeValue, '已停用。');
+ stop();
+ assert.equal(row.lastChild.nodeValue, 'Turned off.');
+ assert.equal(d.querySelector('div > div > div').textContent, title);
+ dom.window.close();
+});

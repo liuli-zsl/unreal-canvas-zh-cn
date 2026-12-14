@@ -18,7 +18,13 @@ def load_catalog():
                 if identity in entries or len(source_hash) != 8 or not chinese:
                     raise ValueError(f"Duplicate or invalid entry {identity} in {path.name}")
                 entries[identity] = (int(source_hash, 16), chinese)
-    return entries
+    # UE 5.9 ships most of the previous overlay. Explicitly select only the
+    # remaining gaps, keeping older translations available to maintainers.
+    profile = Path(__file__).parent / "Profiles/UE5.9.json"
+    active = [tuple(key) for key in json.loads(profile.read_text(encoding="utf-8"))]
+    if not active or len(set(active)) != len(active):
+        raise ValueError(f"Empty or duplicate native text selection in {profile}")
+    return {key: entries[key] for key in active}
 
 
 def read_locres(path, wanted):
