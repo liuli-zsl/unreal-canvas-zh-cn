@@ -11,3 +11,15 @@ export function renderedFiber<Props>(element: Element): HostFiber<Props> | undef
   const property = Object.keys(element).find(key => key.startsWith('__reactFiber$'));
   return property ? Object.getOwnPropertyDescriptor(element, property)?.value : undefined;
 }
+
+// React can reuse a DOM element for a different selection. Only trust owners
+// from the branch whose host props were committed to the visible element.
+export function currentFiber<Props>(element: Element) {
+  const mounted = renderedFiber<Props>(element);
+  if (!mounted) return;
+  const propKey = Object.keys(element).find(key => key.startsWith('__reactProps$'));
+  const live = propKey ? Object.getOwnPropertyDescriptor(element, propKey)?.value : undefined;
+  if (!live) return;
+  return mounted.memoizedProps === live ? mounted :
+    mounted.alternate?.memoizedProps === live ? mounted.alternate : undefined;
+}

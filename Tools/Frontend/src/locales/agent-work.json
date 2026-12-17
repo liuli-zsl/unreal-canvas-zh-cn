@@ -1,0 +1,109 @@
+[
+  {
+    "selector": ".agent-task-composer fieldset > label,.agent-task-composer fieldset > label > input,.agent-task-compose-row > button,.agent-task-dependencies > summary,.agent-task-composer .agent-detail-actions button,.agent-task-composer p.agent-detail-muted",
+    "fields": [
+      "text",
+      "aria-label",
+      "placeholder",
+      "title"
+    ],
+    "entries": {
+      "Agent name (optional)": "智能体名称（可选）",
+      "Name automatically": "自动命名",
+      "Dependencies": "依赖项",
+      "Task dependencies": "任务依赖",
+      "Create task": "创建任务",
+      "Saving…": "正在保存…",
+      "Create & assign": "创建并分派",
+      "Cancel": "取消",
+      "#72:b9fe4deae40b742b": "将任务加入计划。你让智能体开始时，它才会执行这项任务。"
+    }
+  },
+  {
+    "selector": ".agent-task-composer p[role=\"alert\"],.agent-tasks-view > [role=\"alert\"],.agent-tasks-view > [role=\"status\"],.agent-tasks-view > .agent-detail-notice",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#45:93f49f2ccbf7c8f4": "新智能体已保留，重试时将继续使用它。",
+      "#39:b954294daf2d49a1": "请选择此团队中可用的智能体。",
+      "#43:fce27f67d9f9e807": "请先重新打开团队负责人，再分派任务。",
+      "#45:fcac03af9fbc5ceb": "请输入任务标题，最多 500 个字符。",
+      "#83:d38501f8bb2dc2b6": "这项任务已经保存。请关闭表单并检查该任务，再创建新任务。",
+      "#49:46ced360fc9c01c7": "对话历史仍在加载，请稍后重试。",
+      "#33:4b98bcbfa01d8431": "此任务已不可用。",
+      "No handoff is pending.": "没有待处理的交接。",
+      "#49:e870ec3bf205a368": "交接情况已变更，请核对后再取消。",
+      "#56:fedd688d0a665820": "此智能体已关闭，任务和工作成果仍然保留。",
+      "#116:7dc3851d8a7c5cfd": "智能体已收到消息。智能体更新任务后，这里会显示进度和交接确认情况。"
+    }
+  },
+  {
+    "selector": ".agent-assignee-options[role=\"dialog\"]",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Assign to": "分派给"
+    }
+  },
+  {
+    "selector": ".agent-assignee-options button.ue-menu-item:not([aria-label]) > .ue-menu-label",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "New agent…": "新建智能体…"
+    }
+  },
+  {
+    "selector": ".agent-task-empty > :is(strong,p),.agent-task-handoff > strong,.agent-task-detail > .agent-task-checkpoint > strong,.agent-task-detail > .agent-detail-muted:not(:first-child),.agent-task-detail .agent-detail-disclosure > summary,.agent-task-breadcrumb,.agent-task-detail > .agent-detail-actions,.agent-current-task",
+    "fields": [
+      "text",
+      "aria-label"
+    ],
+    "entries": {
+      "No tasks need review": "暂无待审核的任务",
+      "#39:f9485a439b04b01d": "等待你审核的任务会显示在这里。",
+      "Awaiting owner checkpoint": "等待当前负责人保存检查点",
+      "#37:544a9648d4d4ae3c": "检查点已保存 · 等待新负责人接手",
+      "Handoff checkpoint": "交接检查点",
+      "#107:b0f3fd9079ee6684": "选择其他智能体后，会请当前负责人保存检查点。对方接受交接前，任务仍由当前负责人负责。",
+      "Updates (": "更新记录 (",
+      "Task path": "任务路径",
+      "Task dependencies": "任务依赖",
+      "Conversation task": "当前对话的任务"
+    }
+  },
+  {
+    "selector": ".agent-activity-presence > div > strong + span,.agent-activity-detail > summary,.agent-processes-view > .agent-detail-link,.agent-activity-feed > .agent-detail-link,.agent-process-row summary,.agent-activity-diagnostics > .agent-detail-link",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "No active turn": "当前没有进行中的请求",
+      "Waiting for approval": "等待批准",
+      "Waiting for your input": "等待你提供信息",
+      "#35:ba68af328170f07d": "正在处理 · 最近没有活动更新",
+      "Disconnected": "已断开连接",
+      "Ready": "就绪",
+      "Connecting": "正在连接",
+      "Details": "详情",
+      "Activity details": "活动详情",
+      "Load more activity": "加载更多活动",
+      "#38:76c6732316cc6f40": "个其他任务正在运行 · 显示全部活动"
+    }
+  },
+  {
+    "selector": ".agents-panel-empty,.agent-detail-header > .agent-conversation-avatar",
+    "fields": [
+      "text",
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Loading agents…": "正在加载智能体…",
+      "#35:c4d1400512b847f8": "双击查看最新结果"
+    }
+  }
+]

@@ -55,7 +55,7 @@ test('agent completion translates the separate reply, sign-in, media and action 
   lead.append('Codex replied.', ' Signed in with ChatGPT subscription.', ' ', 'Change the model, permissions and effort in the chat at any time.');
   const original = doc.body.innerHTML;
   const stop = localize(doc, dictionary);
-  assert.equal(lead.textContent, 'Codex 已回复。 已通过 ChatGPT 订阅登录。 随时可以在对话中更改模型、权限和推理强度。');
+  assert.equal(lead.textContent, 'Codex 已回复。 已通过 ChatGPT 订阅登录。 随时可以在对话中更改模型、权限和复核力度。');
   assert.equal(get('.setup-hero-status').textContent, 'GPT-6.3-Astra');
   assert.equal(get('strong').textContent, '媒体生成已就绪');
   assert.equal(get('.setup-flow-media span').textContent, '智能体可以生成图像、视频、音频和三维模型。');

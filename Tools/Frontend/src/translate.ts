@@ -18,6 +18,8 @@ import { translateGeometryMenu } from './geometry-menu';
 import { translateNodeHover } from './node-hover';
 import { translatePanelDetails } from './panel-details';
 import { isAgentChatChrome, translateAgentChat } from './agent-chat';
+import { translateAgentWork } from './agent-work';
+import { feedbackScope, translateAgentFeedback } from './agent-feedback';
 import { translateAgentModelPlaceholder, translateAgentSettings } from './agent-settings';
 import { translateV1Settings } from './v1-settings';
 import { translateFilterOption } from './v1-filters';
@@ -33,7 +35,7 @@ type Entry = { original: string; displayed: string };
 type Rule = { selector: string; translation: string };
 const attributes = ['title', 'aria-label', 'aria-description', 'placeholder', 'data-tooltip', 'data-title-tip', 'alt'];
 const scopeAttributes = ['class', 'role', 'contenteditable', 'translate', 'data-testid', 'data-package-row', 'data-value', 'data-role', 'data-solo', 'data-model-provider', 'disabled', 'aria-checked'];
-const protectedContent = 'script,style,pre,code,.cm-content,.view-lines,[translate="no"],[data-merlin-text-surface],.canvas-card-header,.agent-attention-preview,.agent-assignee-name,.agent-current-task-title,.merlin-scripts-name,.credential-row-label,.merlin-ops-name';
+const protectedContent = 'script,style,pre,code,.cm-content,.view-lines,[translate="no"],[data-merlin-text-surface],.canvas-card-header,.agent-assignee-name,.agent-current-task-title,.merlin-scripts-name,.credential-row-label,.merlin-ops-name';
 const editableContent = '[contenteditable]:not([contenteditable="false"]),input,textarea,[role="textbox"]';
 const searchMessageStart = 'No settings in this category match “';
 const searchEndLength = 73;
@@ -85,6 +87,9 @@ export function localize(doc: Document, dictionary: Group[], readCanvas?: () => 
     } else if (english && element.closest('.agent-chat-message')) {
       // A user's message can contain the same strings as any of the system controls.
       if (isAgentChatChrome(element, field)) translated = translateAgentChat(element, field, english, node);
+    } else if (english && element.closest(feedbackScope)) {
+      // User-authored questions and options must never fall through to the general dictionary.
+      translated = translateAgentFeedback(element, field, english, node);
     } else if (english && (candidates || splitMessage || english === '(' || /[A-Za-z]/.test(english))) {
       translated = translateFilterOption(element, field, english);
       if (translated === undefined) translated = translateV1Workspace(element, field, english, node, readCanvas);
@@ -92,6 +97,7 @@ export function localize(doc: Document, dictionary: Group[], readCanvas?: () => 
       if (translated === undefined) translated = translateSetupFlow(element, field, english);
       if (translated === undefined) translated = translateAgentSettings(element, field, english, node);
       if (translated === undefined) translated = translateAgentChat(element, field, english, node);
+      if (translated === undefined) translated = translateAgentWork(element, field, english, node);
       if (translated === undefined) translated = translateEditorConnection(element, field, english, node);
       if (translated === undefined) translated = translateGeometryMenu(element, field, english);
       if (translated === undefined) translated = translateNodeHover(element, field, english);
@@ -136,12 +142,14 @@ export function localize(doc: Document, dictionary: Group[], readCanvas?: () => 
         && element.matches('.canvas-card-body > .canvas-card-header > div > .nopan > span')
         && english === element.textContent + ' — Double-click to rename';
       const deckAction = field === 'aria-label' && element.matches('.canvas-card-header button.canvas-card-deck-action');
+      const taskControl = (field !== 'text' && element.matches('button.agent-current-task-title'))
+        || (field === 'text' && element.matches('.agent-current-task-title > :is(span:first-child,.agent-task-status),.agent-task-owner-input .agent-assignee-name:first-child'));
       const emptyTextInputHint = field === 'text' && english === 'Double-click to edit' && translated === '双击编辑'
         && element.matches('.text-input-rich[data-merlin-text-surface] > span:only-child') && !element.closest('[contenteditable]');
       if (english === packageName || modelName || element.matches('[data-testid="provider-icon"]')
         || (element.closest('.agent-model-name') && !(field === 'text' && english && translateAgentModelPlaceholder(element, english)))
         || (element.closest(toolboxScriptNameSelector) && !toolboxScriptName)
-        || (element.closest(protectedContent) && !emptyTextInputHint && !providerLabel && !deckAction && !cardRename) || (element.closest('.merlin-canvas-tab') && !tabAction)
+        || (element.closest(protectedContent) && !emptyTextInputHint && !providerLabel && !deckAction && !cardRename && !taskControl) || (element.closest('.merlin-canvas-tab') && !tabAction)
         || (field === 'text' && element.closest(editableContent + ',option[value="custom"]'))) translated = undefined;
     }
     if (translated && original && english) {

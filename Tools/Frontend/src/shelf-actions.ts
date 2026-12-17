@@ -1,7 +1,7 @@
 import { copyId } from './copy-id';
 import { renderedFiber } from './host-fiber';
 const counts: Record<string, string> = { 'Batch slot': '批量插槽', Batch: '批量输入' };
-const namedAgentLabel = '.generation-shelf-menu:is([aria-label="Agent"],[aria-label="智能体"]) button.generation-shelf-menu-option[role="menuitemradio"]:is([aria-label^="Work with "],[aria-label^="Working with "]) > .generation-shelf-menu-copy > span';
+const namedAgentLabel = '.generation-shelf-menu:is([aria-label="Agent"],[aria-label="智能体"]) button.generation-shelf-menu-option[role="menuitemradio"]:is([aria-label^="Work with "],[aria-label^="Working with "],[aria-label^="与“"],[aria-label^="正在与“"]) > .generation-shelf-menu-copy > span';
 const outputControl = '.generation-shelf-output > span button.generation-shelf-menu-trigger,.generation-shelf-output > button.generation-shelf-menu-trigger';
 const shelfMenu = '.generation-shelf-menu[role="menu"]';
 const outputRow = '.generation-shelf-menu-row > button.generation-shelf-menu-option';
@@ -138,9 +138,11 @@ function tooltip(element: Element, value: string) {
     return '设置 · ' + value.slice('Settings · '.length);
   }
   if (element === parent.firstElementChild && value.startsWith('Working with ')
-    && (copyId(footer ?? '') === '13503ee6df5fc76a' || footer?.startsWith('切换智能体或独立工作'))) {
+    && (copyId(footer ?? '') === '13503ee6df5fc76a' || footer === 'Switch agents or work on your own'
+      || footer?.startsWith('可更换协作智能体') || footer === '切换智能体或独立工作')) {
     return '正在与“' + value.slice('Working with '.length) + '”协作';
   }
+  if (element === parent.lastElementChild && value === 'Switch agents or work on your own') return '切换智能体或独立工作';
   const voice = /^Press (.+?) to dictate\b.*?\. (Keep Ctrl held while speaking\.|Press again to stop\.)$/.exec(value);
   if (voice) return '按 ' + voice[1] + ' 可在此处听写，或在画布中打开语音聊天。' + voiceInstructions[voice[2]];
   const runs = /^Batch · (\d+) runs?$/.exec(value);
@@ -152,6 +154,11 @@ export function translateShelfAction(element: Element, field: string, value: str
   if (output !== undefined) return output;
   // The collaborator's name can coincide with a built-in label in another shelf menu.
   if (field === 'text' && element.matches(namedAgentLabel)) return value;
+  if (element.matches('button.generation-shelf-menu-option:has(.shelf-collaborator-avatar)')) {
+    if (field === 'aria-label' && value.startsWith('Work with ')) return '与“' + value.slice(10) + '”协作';
+    if (field === 'aria-label' && value.startsWith('Working with ')) return '正在与“' + value.slice(13) + '”协作';
+    if ((field === 'title' || field === 'data-title-tip') && value.startsWith('Following ')) return '跟随 ' + value.slice(10);
+  }
   if (field === 'text' && value === 'Browse models…' &&
       element.matches('.ue-menu [role="listbox"] .ue-menu-item[role="option"][data-value] > span:last-child')) {
     // CustomSelect reserves these values for actions such as opening the model catalog.

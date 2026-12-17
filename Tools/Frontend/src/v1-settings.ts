@@ -3,6 +3,21 @@ import { copyKey } from './copy-id';
 
 const agents = /^(Claude Code|Codex|(?:Gemini CLI|Cursor Agent|OpenCode|Antigravity) \(ACP\))$/;
 const languages = /^(Match Unreal Editor|Match system language)(?: \((.+)\))?$/;
+const memoryKinds = new Map(Object.entries({style: '风格', character: '角色', concept: '概念'}));
+const relationships = new Map(Object.entries({example: '示例', depicts: '描绘', counterexample: '反例', related: '相关'}));
+const concept = '.settings-row:has(.settings-row-value input:is([aria-label="Concept name"],[aria-label="概念名称"]))';
+
+function memoryHint(el: Element, source: string) {
+  const match = /^(Source|Learned from): (.+)$/s.exec(source);
+  if (!match) return;
+  const learned = match[1] === 'Learned from';
+  const control = learned ? concept : '.settings-row textarea:is([aria-label="Preference"],[aria-label="偏好"])';
+  if (!el.ownerDocument.querySelector('.settings-window-body ' + control)) return;
+  const origin = match[2];
+  if (!learned && origin === 'Edited in Settings') return '来源：在设置中编辑';
+  if (learned && origin === 'Confirmed in Settings') return '来源：在设置中确认';
+  return (learned ? '学习来源：' : '来源：') + origin;
+}
 const kinds = new Map(Object.entries({
   image: '图像', video: '视频', audio: '音频', text: '文本', mesh: '网格', splat: '高斯泼溅',
   'image generation': '图像生成', 'image upscaling': '图像放大', 'video generation': '视频生成',
@@ -140,7 +155,25 @@ export function translateV1Settings(el: Element, field: string, source: string, 
     if (kind) return '搜索' + kind + '模型…';
   }
   if (el.matches('button.model-picker-trigger') || el.closest('.model-picker-menu')) return modelRow(el, field, source, node);
+  if (field === 'text' && el.matches('[role="tooltip"][data-menu-layer]')) return memoryHint(el, source);
   if (!el.closest('.settings-window-body > main')) return;
+  if (field === 'aria-label' && el.closest(concept)) {
+    if (el.matches('a') && source.startsWith('Open reference image ')) return '打开参考图像“' + source.slice(21) + '”';
+    if (el.matches('button') && source.startsWith('Remove reference ')) return '移除参考“' + source.slice(17) + '”';
+  }
+  if (field === 'text' && el.matches('.settings-row-value :is([role="alert"],[role="status"])')) {
+    const offline = /^Can't reach the Unreal Canvas server at (https?:\/\/\S+)\. It may have stopped or be restarting\.$/.exec(source);
+    if (offline) return '无法连接到 ' + offline[1] + ' 上的 Unreal Canvas 服务。服务可能已停止或正在重启。';
+    const separator = source.lastIndexOf(' — ');
+    const start = separator < 0 ? 0 : separator + 3;
+    if (copyKey(source.slice(start)) === '#57:b5cfcbe86f65cadd') return source.slice(0, start) + '需要授权。请在“管理连接”中完成设置。';
+  }
+  if (field === 'text' && el.matches('.settings-row label') && el.closest(concept)) {
+    const entry = /^(style|character|concept): (.+)$/s.exec(source);
+    if (entry) return memoryKinds.get(entry[1]) + '：' + entry[2];
+  }
+  if (field === 'text' && el.matches('.settings-row-value div:has(> strong + small,> strong + div + small)')
+    && node.previousSibling?.nodeValue?.trim() === '·' && el.closest(concept)) return relationships.get(source);
   if (field === 'text') {
     if (el.matches('.settings-row-value button[role="combobox"] > span > span') && source.startsWith('Match ')) return languageLabel(source);
     if (el.matches('.settings-row label') && source.endsWith(' executable')) {

@@ -1,5 +1,209 @@
 [
   {
+    "selector": ".viewer-agent-requests[role=group],.viewer-agent-request > small",
+    "fields": [
+      "aria-label",
+      "text"
+    ],
+    "entries": {
+      "Agent requests for this work": "与此作品相关的智能体请求",
+      "Request": "请求",
+      "Review": "评审"
+    }
+  },
+  {
+    "selector": ".merlin-inspector-prompt[data-role=\"agent-message\"] .merlin-inspector-prompt-label",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Agent message": "智能体消息"
+    }
+  },
+  {
+    "selector": ".agent-squad-select > span:first-child,.agent-shelf-new",
+    "fields": [
+      "aria-label",
+      "text",
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "#35:c4d1400512b847f8": "双击查看最新结果",
+      "Agent": "智能体"
+    }
+  },
+  {
+    "selector": ".settings-window-body .settings-row:has(.settings-row-value textarea[maxlength=\"400\"]) :is(label,button,textarea)",
+    "fields": [
+      "text",
+      "aria-label"
+    ],
+    "entries": {
+      "Remembered preference": "已记住的偏好",
+      "Preference": "偏好",
+      "Forget": "忘记此偏好"
+    }
+  },
+  {
+    "selector": ".settings-window-body .settings-row:has(.settings-row-value textarea[maxlength=\"1200\"]) :is(button,small,input,textarea,div:has(+ input),[role=alert])",
+    "fields": [
+      "text",
+      "aria-label"
+    ],
+    "entries": {
+      "Concept name": "概念名称",
+      "Meaning": "含义",
+      "Tentative · inferred by an agent": "暂定 · 由智能体推断",
+      "Defined by you": "由你定义",
+      "Confirm meaning": "确认含义",
+      "Save meaning": "保存含义",
+      "Forget concept": "忘记此概念",
+      "#40:ec8b58ca0fc521b8": "此画布已存在同名概念。",
+      "Saved reference version": "已保存的参考版本",
+      "#46:ff2156d300318897": "参考内容不可用，已保留原链接",
+      "Show card": "显示卡片",
+      "Remove link": "移除链接"
+    }
+  },
+  {
+    "selector": ".agent-shelf-avatars,.agent-attention,.agent-attention > nav,.agent-attention > nav button,.agent-attention > p.agent-detail-muted,.agent-attention-actions > button",
+    "fields": [
+      "text",
+      "aria-label"
+    ],
+    "entries": {
+      "Agents": "智能体",
+      "Agent attention": "智能体待处理事项",
+      "Attention filter": "筛选待处理事项",
+      "Needs you ·": "需要你处理 ·",
+      "Later ·": "稍后处理 ·",
+      "Open in Unreal": "在虚幻编辑器中打开",
+      "Compare results": "对比结果",
+      "Review at work": "在作品上评审",
+      "Reply in Messages": "前往消息回复",
+      "Return to Needs you": "移回待处理列表",
+      "Later": "稍后处理",
+      "Inspect approval in Messages": "前往消息查看授权请求",
+      "Nothing saved for later.": "暂无稍后处理的事项。",
+      "Nothing needs your attention.": "暂无需要你处理的事项。"
+    }
+  },
+  {
+    "selector": ".agent-chat-elsewhere[role=\"status\"] > :is(span,button)",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#87:b3739cdc0e716ac1": "此对话已在另一个窗口或标签页打开。点击“在这里继续”可将对话转到当前窗口。",
+      "Continue here": "在这里继续"
+    }
+  },
+  {
+    "selector": ".agent-provider-setup-request,.agent-provider-setup-request[aria-label=\"No generation provider connected\"] > p,.agent-provider-setup-request[aria-label=\"尚未连接生成服务商\"] > p",
+    "fields": [
+      "text",
+      "aria-label"
+    ],
+    "entries": {
+      "No generation provider connected": "尚未连接生成服务商",
+      "#96:02e9705a0e2efe97": "尚未连接生成服务商。添加服务商后即可生成图像、视频、音频或三维资产。"
+    }
+  },
+  {
+    "selector": ".mini-agent-chat-inputs,.mini-agent-chat-selection,.mini-agent-chat-compose [role=\"textbox\"],.mini-agent-chat-empty",
+    "fields": [
+      "text",
+      "aria-label",
+      "placeholder"
+    ],
+    "entries": {
+      "Question context": "问题上下文",
+      "Selected context": "所选上下文",
+      "Message the agent…": "给智能体发消息…",
+      "Message the agent": "给智能体发消息"
+    }
+  },
+  {
+    "selector": ".chat-skills-scope-editor > [data-app-tooltip] > div,.chat-skills-scope-editor > div > fieldset + div",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Canvas defaults": "画布默认设置",
+      "#140:7694dd46062fc0d0": "这些设置随画布保存，嵌套画布会继承它们。可以在本次对话中排除个别技能，画布上的挂接保持不变。"
+    }
+  },
+  {
+    "selector": ".generation-shelf-generate,.generation-shelf-launcher",
+    "fields": [
+      "aria-label",
+      "title",
+      "data-title-tip"
+    ],
+    "entries": {
+      "Send to agent": "发送给智能体",
+      "Agent — expand toolshelf": "智能体 — 展开工具架"
+    }
+  },
+  {
+    "selector": ".generation-shelf-menu[role=\"menu\"]:has(.shelf-collaborator-avatar)",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Agent": "智能体",
+      "Work with an agent": "与智能体协作"
+    }
+  },
+  {
+    "selector": ".connect-agent-row .connect-agent-status",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "MCP server copied": "已复制 MCP 服务器地址",
+      "Claude Code copied": "已复制 Claude Code 命令",
+      "Codex copied": "已复制 Codex 命令",
+      "Press Ctrl+C to copy": "按 Ctrl+C 复制",
+      "Press ⌘C to copy": "按 ⌘C 复制"
+    }
+  },
+  {
+    "selector": ".settings-window-body [role=\"alert\"],.settings-window-body .settings-row-value [role=\"status\"]",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "Couldn't list ACP agents": "无法列出 ACP 智能体",
+      "Probing…": "正在检测…",
+      "Checking…": "正在检查…"
+    }
+  },
+  {
+    "selector": "[role=\"listbox\"][id]",
+    "fields": [
+      "aria-label"
+    ],
+    "entries": {
+      "Review decision filter": "按评审结论筛选",
+      "Review actor filter": "按评审者筛选"
+    }
+  },
+  {
+    "selector": "[role=\"tooltip\"][data-menu-layer]",
+    "fields": [
+      "text"
+    ],
+    "entries": {
+      "#102:4fe183b1a43a5c5a": "设置智能体连接、本地对话上下文、对话和活动偏好，以及跨对话记忆。",
+      "#54:a76c25d6a08b7f51": "管理在本机运行的 Claude Code 和 Codex 对话。",
+      "#220:421a8668d498e700": "所有智能体共享这些跨对话记忆的个人偏好。修改从下一轮对话开始生效。忘记偏好会删除对应记忆，原始消息仍保留在对话中。",
+      "#217:af720f0a11303203": "这里记录项目历次评审的结论和理由，反映评审时的结果。撤回有误的评审后，智能体将不再检索它，原始记录仍会保留。",
+      "#229:a89972f3c9dab2e0": "当前画布及其嵌套框架中学到的风格、角色和概念只保存在你的 Unreal Canvas 个人配置中，仅供此画布使用。参考链接指向保存时的媒体版本。"
+    }
+  },
+  {
     "selector": ".agent-welcome-actions > button.agent-welcome-primary",
     "fields": [
       "text",
@@ -30,7 +234,7 @@
     }
   },
   {
-    "selector": ".agent-squad-roster, .agent-squad-roster > header, .agent-squad-move-help, .agent-squad-launcher, .agent-squad-collapse, .agent-squad-resize, .agent-squad-current > span, .agent-squad-tasks",
+    "selector": ".agent-squad-roster, .agent-squad-roster header[role=\"group\"], .agent-squad-move-help, .agent-squad-launcher, .agent-squad-collapse, .agent-squad-resize, .agent-squad-current > span, .agent-squad-tasks",
     "fields": [
       "text",
       "aria-label"

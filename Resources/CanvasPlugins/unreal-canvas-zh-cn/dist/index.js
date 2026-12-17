@@ -22,6 +22,14 @@ function renderedFiber(element) {
   const property = Object.keys(element).find((key) => key.startsWith("__reactFiber$"));
   return property ? Object.getOwnPropertyDescriptor(element, property)?.value : void 0;
 }
+function currentFiber(element) {
+  const mounted = renderedFiber(element);
+  if (!mounted) return;
+  const propKey = Object.keys(element).find((key) => key.startsWith("__reactProps$"));
+  const live = propKey ? Object.getOwnPropertyDescriptor(element, propKey)?.value : void 0;
+  if (!live) return;
+  return mounted.memoizedProps === live ? mounted : mounted.alternate?.memoizedProps === live ? mounted.alternate : void 0;
+}
 
 // src/generation.ts
 var media = new Map(Object.entries({
@@ -273,13 +281,13 @@ function translateMenuActionCopy(action, field, english) {
   if (field === "title" || field === "data-title-tip") {
     if (action.title !== english) return;
     const key = copyKey(english);
-    const copy2 = canvasActionTitles.get(key);
-    if (copy2 && (action.id === copy2[0] || action.id === "create-reference" && copy2[0].startsWith("bake-"))) return copy2[1];
+    const copy3 = canvasActionTitles.get(key);
+    if (copy3 && (action.id === copy3[0] || action.id === "create-reference" && copy3[0].startsWith("bake-"))) return copy3[1];
     return translateEditorActionHint(action, english, key);
   }
   if (field !== "text" || action.label !== english) return;
-  const copy = canvasActionLabels.get(action.id);
-  if (copy?.[0] === english) return copy[1];
+  const copy2 = canvasActionLabels.get(action.id);
+  if (copy2?.[0] === english) return copy2[1];
   if (action.id === "dcc-reimport" && english.startsWith("Reimport from ")) return "从" + english.slice(14) + "重新导入";
   if (action.id === "bake-video-frame") {
     const count = /^(\d+) References \(Current Frame\)$/.exec(english);
@@ -633,13 +641,13 @@ function translatePanelsDynamic(element, field, english, node) {
     return void 0;
   }
   if (field === "aria-label" && element.matches(".merlin-content-modes .merlin-rail-badge[role=status]")) {
-    const labels3 = english.split("; ").map((part) => {
+    const labels4 = english.split("; ").map((part) => {
       const waiting = /^(\d+) agents? needs? your input$/.exec(part);
       if (waiting) return `${waiting[1]} 个智能体等待你输入`;
       const updates = /^(\d+) agents? (?:has|have) updates$/.exec(part);
       if (updates) return `${updates[1]} 个智能体有更新`;
     });
-    if (labels3.every(Boolean)) return labels3.join("，");
+    if (labels4.every(Boolean)) return labels4.join("，");
   }
   if (field !== "aria-label" && field !== "title") return void 0;
   if (element.matches(".media-library-size,.media-library .merlin-panel-slider-button > button.merlin-panel-icon-button")) {
@@ -990,11 +998,11 @@ function unsavedChangesMessage(english) {
   const kind = unsavedKinds.get(match[1]);
   if (!kind) return;
   if (!match[2]) return "要放弃此" + kind + "未保存的更改吗？";
-  const copy = match[2].includes("as a copy");
+  const copy2 = match[2].includes("as a copy");
   const save = match[2].endsWith(" or save them");
   const intro = "此" + kind + "有未保存的更改。";
-  if (copy && save) return intro + "你可以放弃更改、另存为副本或保存并关闭。";
-  return intro + "要放弃更改，还是" + (copy ? "另存为副本" : "保存并关闭") + "？";
+  if (copy2 && save) return intro + "你可以放弃更改、另存为副本或保存并关闭。";
+  return intro + "要放弃更改，还是" + (copy2 ? "另存为副本" : "保存并关闭") + "？";
 }
 var filterFields = new Map(Object.entries({
   name: ["Name", "名称"],
@@ -1298,7 +1306,7 @@ function translateSettingsPreview2(element, field, english, node) {
 
 // src/shelf-actions.ts
 var counts = { "Batch slot": "批量插槽", Batch: "批量输入" };
-var namedAgentLabel = '.generation-shelf-menu:is([aria-label="Agent"],[aria-label="智能体"]) button.generation-shelf-menu-option[role="menuitemradio"]:is([aria-label^="Work with "],[aria-label^="Working with "]) > .generation-shelf-menu-copy > span';
+var namedAgentLabel = '.generation-shelf-menu:is([aria-label="Agent"],[aria-label="智能体"]) button.generation-shelf-menu-option[role="menuitemradio"]:is([aria-label^="Work with "],[aria-label^="Working with "],[aria-label^="与“"],[aria-label^="正在与“"]) > .generation-shelf-menu-copy > span';
 var outputControl = ".generation-shelf-output > span button.generation-shelf-menu-trigger,.generation-shelf-output > button.generation-shelf-menu-trigger";
 var shelfMenu = '.generation-shelf-menu[role="menu"]';
 var outputRow = ".generation-shelf-menu-row > button.generation-shelf-menu-option";
@@ -1417,9 +1425,10 @@ function tooltip(element, value) {
   if (element === parent.firstElementChild && value.startsWith("Settings · ") && ["Click to hide the settings", "Click to change them", "点击收起设置", "点击修改设置"].includes(footer2 ?? "")) {
     return "设置 · " + value.slice("Settings · ".length);
   }
-  if (element === parent.firstElementChild && value.startsWith("Working with ") && (copyId(footer2 ?? "") === "13503ee6df5fc76a" || footer2?.startsWith("切换智能体或独立工作"))) {
+  if (element === parent.firstElementChild && value.startsWith("Working with ") && (copyId(footer2 ?? "") === "13503ee6df5fc76a" || footer2 === "Switch agents or work on your own" || footer2?.startsWith("可更换协作智能体") || footer2 === "切换智能体或独立工作")) {
     return "正在与“" + value.slice("Working with ".length) + "”协作";
   }
+  if (element === parent.lastElementChild && value === "Switch agents or work on your own") return "切换智能体或独立工作";
   const voice = /^Press (.+?) to dictate\b.*?\. (Keep Ctrl held while speaking\.|Press again to stop\.)$/.exec(value);
   if (voice) return "按 " + voice[1] + " 可在此处听写，或在画布中打开语音聊天。" + voiceInstructions[voice[2]];
   const runs = /^Batch · (\d+) runs?$/.exec(value);
@@ -1429,6 +1438,11 @@ function translateShelfAction(element, field, value) {
   const output = shelfOutput(element, field, value);
   if (output !== void 0) return output;
   if (field === "text" && element.matches(namedAgentLabel)) return value;
+  if (element.matches("button.generation-shelf-menu-option:has(.shelf-collaborator-avatar)")) {
+    if (field === "aria-label" && value.startsWith("Work with ")) return "与“" + value.slice(10) + "”协作";
+    if (field === "aria-label" && value.startsWith("Working with ")) return "正在与“" + value.slice(13) + "”协作";
+    if ((field === "title" || field === "data-title-tip") && value.startsWith("Following ")) return "跟随 " + value.slice(10);
+  }
   if (field === "text" && value === "Browse models…" && element.matches('.ue-menu [role="listbox"] .ue-menu-item[role="option"][data-value] > span:last-child')) {
     const option = element.parentElement?.getAttribute("data-value");
     if (option?.startsWith("\0footer-action-")) return "浏览模型…";
@@ -4734,7 +4748,7 @@ function translateCardTypeLabel(english) {
   if (type) return type;
   const derived = /^([^(]+) \((.+)\)$/.exec(english);
   const parent = derived && cardTypes.get(derived[1]);
-  if (derived && parent) return parent + "（" + (cardSubtypes.get(derived[2]) ?? derived[2]) + "）";
+  if (derived && parent) return parent + "（" + (cardSubtypes.get(derived[2]) ?? translateMediaTypeLabel(derived[2]) ?? derived[2]) + "）";
 }
 function libraryCardTitle(card, english) {
   const name = card.querySelector(".media-library-caption strong")?.textContent;
@@ -5267,7 +5281,7 @@ var node_hover_default = {
 // src/node-hover.ts
 var tooltip2 = '[role="tooltip"][data-portal-popup]';
 var lookup = new Map(Object.entries(node_hover_default));
-var defaultNames2 = new Map(Object.entries(workspace_details_default.defaults).map(([kind, labels3]) => [kind, new Map(Object.entries(labels3))]));
+var defaultNames2 = new Map(Object.entries(workspace_details_default.defaults).map(([kind, labels4]) => [kind, new Map(Object.entries(labels4))]));
 var extraNames = /* @__PURE__ */ new Map([
   ["appendBundles", ["Append Bundles", "追加数据束"]],
   ["blueprintCall", ["Blueprint Call", "调用蓝图"]],
@@ -5383,12 +5397,7 @@ var skillModes = {
   auto: ["Add automatically", "自动添加"]
 };
 function inspectorNodeField(element, value) {
-  const mounted = renderedFiber(element);
-  if (!mounted) return;
-  const propKey = Object.keys(element).find((key) => key.startsWith("__reactProps$"));
-  const live = propKey ? Object.getOwnPropertyDescriptor(element, propKey)?.value : void 0;
-  if (!live) return;
-  const visible = mounted.memoizedProps === live ? mounted : mounted.alternate?.memoizedProps === live ? mounted.alternate : void 0;
+  const visible = currentFiber(element);
   for (let owner = visible; owner; owner = owner.return) {
     const props = owner.memoizedProps;
     if (props?.fieldId !== owner.key) continue;
@@ -5416,6 +5425,21 @@ function skillStatus(english) {
       return "无法加载技能";
   }
 }
+function skillSummary(value) {
+  const [status, policy] = value.split(" · ");
+  const label2 = skillStatus(status);
+  if (!label2) return;
+  if (!policy) return "技能：" + label2;
+  if (policy === "Agent can suggest skills") return "技能：" + label2 + " · 智能体可以建议技能";
+  if (policy === "Agent can choose skills") return "技能：" + label2 + " · 智能体可以选择技能";
+}
+function skillScope(value) {
+  const scope = /^(root canvas|subcanvas|graph) “(.+)”$/s.exec(value);
+  if (scope) {
+    const label2 = scope[1] === "root canvas" ? "根画布" : scope[1] === "subcanvas" ? "子画布" : "节点图";
+    return label2 + "“" + scope[2] + "”";
+  }
+}
 var waitForAgentKey = "#63:010c751f5a7a3751";
 var waitForAgent = "请等此智能体及其子智能体完成任务后再关闭。";
 var keepAgentHistory = "稍后可以重新打开此智能体。对话、任务历史和已创建的卡片都会保留。";
@@ -5425,9 +5449,9 @@ function closeAgentDialog(element, field, english) {
   const name = /^Close (.+)\?$/s.exec(title)?.[1] ?? /^要关闭“(.+)”吗？$/s.exec(title)?.[1];
   if (!dialog || !name) return;
   const body = dialog.querySelector(":scope > [data-confirm-body]");
-  const actions2 = dialog.querySelector(":scope > [data-confirm-actions]");
-  if (!body || !actions2) return;
-  const last = actions2.lastElementChild?.textContent;
+  const actions4 = dialog.querySelector(":scope > [data-confirm-actions]");
+  if (!body || !actions4) return;
+  const last = actions4.lastElementChild?.textContent;
   const message = body.textContent ?? "";
   const busy = message === waitForAgent || copyKey(message) === waitForAgentKey;
   if (!busy && last !== "Close agent" && last !== "关闭智能体") return;
@@ -5440,12 +5464,40 @@ function closeAgentDialog(element, field, english) {
     const failed = "Couldn't close " + name + ". ";
     if (english.startsWith(failed)) return "无法关闭“" + name + "”。" + english.slice(failed.length);
   }
-  if (element.parentElement === actions2 && element.matches("button")) {
+  if (element.parentElement === actions4 && element.matches("button")) {
     if (english === "Cancel") return "取消";
     if (english === "Close agent") return "关闭智能体";
   }
 }
 function translatePanelDetails(element, field, english, node) {
+  if (field === "text" && element.matches('[role="tooltip"][data-menu-layer] > div > div > span')) {
+    if (english === "Card type" && !element.previousElementSibling && element.nextElementSibling?.matches("span")) return "卡片类型";
+    const label2 = element.previousElementSibling?.textContent;
+    if (label2 === "Card type" || label2 === "卡片类型") return translateCardTypeLabel(english);
+  }
+  if (field === "text" && element.matches('[role="tooltip"][data-menu-layer] > div > div')) {
+    if (english.startsWith("Skills · ") && element.ownerDocument.querySelector(".mini-agent-chat-skills")) {
+      return skillSummary(english.slice(9));
+    }
+    if (copyId(english) === "a8126c92b3f67d5d") return "选择本次对话使用的技能。星光图标表示智能体可以添加相关技能，你排除的技能仍会被跳过。";
+  }
+  if ((field === "title" || field === "data-title-tip") && element.matches(".merlin-skill-attach-add") && english.startsWith("Attach a skill to ")) {
+    const scope = skillScope(english.slice("Attach a skill to ".length));
+    if (scope) return "为" + scope + "挂接技能";
+  }
+  if (element.matches(".agent-nav-team-toggle") && (field === "aria-label" || field === "title" || field === "data-title-tip")) {
+    if (english.startsWith("Expand team under ")) return "展开团队：" + english.slice(18);
+    if (english.startsWith("Collapse team under ")) return "收起团队：" + english.slice(20);
+  }
+  if (field === "text" && element.matches('[role="tooltip"][data-menu-layer]') && english.endsWith(" · Double-click to show latest outputs")) {
+    const label2 = english.slice(0, -" · Double-click to show latest outputs".length);
+    const buttons = element.ownerDocument.querySelectorAll(".agent-nav-identity button[aria-label]");
+    for (const button of buttons) {
+      const name = button.getAttribute("aria-label")?.replace(/^(?:Message |发消息给 )/, "");
+      if (name && label2 === name) return name + " · 双击查看最新结果";
+      if (name && label2.startsWith(name + " · Following ")) return name + " · 跟随 " + label2.slice(name.length + " · Following ".length) + " · 双击查看最新结果";
+    }
+  }
   if (english.startsWith("Close ") || element.matches("[data-confirm-body],[data-confirm-actions] > button")) {
     const translated = closeAgentDialog(element, field, english);
     if (translated) return translated;
@@ -5456,12 +5508,12 @@ function translatePanelDetails(element, field, english, node) {
     if (continueWith) return "新智能体会先读取“" + continueWith[1] + "”的对话和卡片。";
   }
   if ((field === "text" || field === "title" || field === "data-title-tip") && element.matches(".merlin-inspector-panel span:is([title],[data-title-tip]):last-child")) {
-    const copy = field === "text" ? null : /^([^\n]+)\n\n\(right-click to copy\)$/.exec(english);
-    const value = field === "text" ? english : copy?.[1];
+    const copy2 = field === "text" ? null : /^([^\n]+)\n\n\(right-click to copy\)$/.exec(english);
+    const value = field === "text" ? english : copy2?.[1];
     if (value) {
       const label2 = element.previousElementSibling?.textContent;
       const translated = element.closest(".merlin-inspector-summary") && (label2 === "Card type" || label2 === "卡片类型") ? translateCardTypeLabel(value) : inspectorNodeField(element, value);
-      if (translated) return copy ? translated + "\n\n（右键复制）" : translated;
+      if (translated) return copy2 ? translated + "\n\n（右键复制）" : translated;
     }
   }
   if (field === "text") {
@@ -5500,13 +5552,7 @@ function translatePanelDetails(element, field, english, node) {
     }
     if (element.matches(".merlin-skill-attach > .merlin-script-form-none")) {
       if (node === element.firstChild && english === "No skills attached to") return "尚未挂接技能的位置：";
-      if (node === element.childNodes[1]) {
-        const scope = /^(root canvas|subcanvas|graph) “(.+)”$/s.exec(english);
-        if (scope) {
-          const label2 = scope[1] === "root canvas" ? "根画布" : scope[1] === "subcanvas" ? "子画布" : "节点图";
-          return label2 + "“" + scope[2] + "”";
-        }
-      }
+      if (node === element.childNodes[1]) return skillScope(english);
     }
     if (element.matches('.mini-agent-chat-compose [contenteditable="true"][role="textbox"] + [role="separator"] + div:not([contenteditable])') && english.startsWith("Message ") && english.endsWith("…")) {
       return "发消息给 " + english.slice(8);
@@ -5529,10 +5575,6 @@ function translatePanelDetails(element, field, english, node) {
       return "正在与 " + english.slice(13) + " 协作";
     }
     if (english.startsWith("Reopen ") && element.matches(".agent-history-list > button")) return "重新打开 " + english.slice(7);
-    if (element.matches(".agent-nav-team-toggle")) {
-      if (english.startsWith("Expand team under ")) return "展开团队：" + english.slice(18);
-      if (english.startsWith("Collapse team under ")) return "收起团队：" + english.slice(20);
-    }
     if (english.startsWith("Following ") && element.matches(".agent-message-switcher ul")) return "跟随 " + english.slice(10);
     if (element.matches(".agent-mcp-servers li > button")) {
       if (english.startsWith("Signing in to ")) return "正在登录 " + english.slice(14);
@@ -5544,11 +5586,7 @@ function translatePanelDetails(element, field, english, node) {
     if (element.matches('.agent-nav-identity button, .mini-agent-chat-compose [contenteditable="true"]') && english.startsWith("Message ")) return "发消息给 " + english.slice(8);
     if (element.matches('.mini-agent-chat-compose [role="separator"]') && english.startsWith("Resize Message ")) return "调整给 " + english.slice(15) + " 的消息输入框大小";
     if (element.matches(".mini-agent-chat-skills") && english.startsWith("Skills: ")) {
-      const [status, policy] = english.slice(8).split(" · ");
-      const label2 = skillStatus(status);
-      if (label2 && !policy) return "技能：" + label2;
-      if (label2 && policy === "Agent can suggest skills") return "技能：" + label2 + " · 智能体可以建议技能";
-      if (label2 && policy === "Agent can choose skills") return "技能：" + label2 + " · 智能体可以选择技能";
+      return skillSummary(english.slice(8));
     }
   }
   if (field === "title" && element.matches(".agent-task-owner-input .agent-assignee-picker") && english.startsWith("Assign to: ")) {
@@ -5576,6 +5614,7 @@ var statusText = new Map(Object.entries({
   "Waiting for a result": "正在等待结果",
   "Waiting for teammates": "正在等待队友",
   "Waiting for your team decision": "等待你确认是否组队",
+  "Waiting for a team decision": "等待你确认是否组队",
   "Preparing team assignments": "正在分配团队任务",
   "Reading a file": "正在读取文件",
   "Editing files": "正在编辑文件",
@@ -5591,6 +5630,51 @@ var statusText = new Map(Object.entries({
   "Interrupted": "已中断",
   "Persistence error": "保存失败"
 }));
+function agentState(text) {
+  const base = text.replace(/(?:…|\.\.\.)$/, "");
+  const translated = statusText.get(base);
+  if (translated) return translated + (text === base ? "" : "…");
+  if (base.startsWith("Waiting for approval: ")) return "等待批准：" + text.slice("Waiting for approval: ".length);
+  if (base.startsWith("Working: ")) return "正在处理：" + text.slice(9);
+}
+function teamState(text) {
+  const parts = /^(.*?)(?: · (\d+) planned tasks?)?(?: · (\d+) pending handoffs?)?$/s.exec(text);
+  if (!parts) return;
+  const state = agentState(parts[1]);
+  if (state || parts[2] || parts[3]) return [
+    state ?? parts[1],
+    parts[2] && parts[2] + " 项计划任务",
+    parts[3] && parts[3] + " 项待交接"
+  ].filter(Boolean).join(" · ");
+}
+var clickActions = new Map(Object.entries({
+  "Click to work with this agent": "单击与此智能体协作",
+  "Click to open request": "单击打开请求",
+  "Click to jump to current work": "单击跳至当前工作",
+  "Click to open chat": "单击打开对话"
+}));
+function shelfTooltip(el, text) {
+  if (el.matches(":first-child")) return;
+  if (el.matches(":last-child")) {
+    const footer2 = /^(?:Subagent of (.+) · )?Double-click to show latest outputs · (Click to .+)$/s.exec(text);
+    if (footer2 && clickActions.has(footer2[2])) return (footer2[1] ? footer2[1] + " 的子智能体 · " : "") + "双击查看最新结果 · " + clickActions.get(footer2[2]);
+    return;
+  }
+  const [state, ...request] = text.split("\n");
+  const translated = teamState(state);
+  if (translated) return [translated, ...request].join("\n");
+}
+function shelfDescription(el, text) {
+  for (let owner = currentFiber(el); owner; owner = owner.return) {
+    const { chat, parent, summary } = owner.memoizedProps ?? {};
+    const name = chat?.agentName ?? chat?.title;
+    if (!name || !summary) continue;
+    const lead = parent?.agentName ?? parent?.title;
+    const prefix = name + ". " + summary + (lead ? ". Subagent of " + lead : "");
+    if (text === prefix || text.startsWith(prefix + ". ")) return name + "。" + (teamState(summary) ?? summary) + (lead ? "。" + lead + " 的子智能体" : "") + text.slice(prefix.length);
+    return;
+  }
+}
 var skillSelection = new Map(Object.entries({
   "Selected only": "仅使用所选技能",
   "Suggest": "建议启用",
@@ -5611,6 +5695,7 @@ function translateSkillNotice(english) {
 var userAuthor = '.agent-chat-message[data-role="user"] > .agent-chat-message-author';
 var userContext = '.agent-chat-message[data-role="user"] > .agent-chat-message-inputs';
 var restoreButton = '.agent-chat-message[data-role="user"] > .agent-chat-message-bubble > button[title]';
+var resultAction = ".generation-shelf-results > span > button.generation-shelf-result,.agent-review-message button.agent-review-link";
 var delivery = new Map(Object.entries({
   Queued: "已排队",
   "Not sent": "未发送",
@@ -5625,17 +5710,58 @@ var nodeRequest = /* @__PURE__ */ new Map([
 var requestButton = ".node-agent-head[data-agent-preview-trigger]";
 var requestDescription = requestButton + " + span[hidden][id]";
 var requestLabel = requestButton + " > .node-agent-request-label";
+var reviewAlert = '.agent-review-message .agent-chat-message p[role="alert"]';
+function cardRequest(text, description) {
+  const match = /^(Saved for later · )?(Needs your input|Review when ready): (.+)$/s.exec(text);
+  if (!match) return;
+  const button = description.previousElementSibling;
+  const name = description.firstChild?.nodeValue;
+  if (!button?.matches(requestButton) || !name || button.getAttribute("aria-describedby") !== description.id) return;
+  const status = button.getAttribute("aria-label")?.slice(name.length + 3);
+  const expected = match[1] ? "Saved for later" : match[2] === "Needs your input" ? "Feedback requested" : "Ready to look at";
+  if (status !== expected && status !== nodeRequest.get(expected)) return;
+  return (match[1] ? "稍后处理 · " : "") + (match[2] === "Needs your input" ? "需要你回复：" : "请你评审：") + match[3];
+}
 function isAgentChatChrome(element, field) {
+  if (field === "aria-label" && element.matches('.generation-shelf-results[role="group"]')) return true;
+  if (field === "text" && element.matches(reviewAlert)) return true;
+  if (element.matches(resultAction)) return field !== "text" || element.matches("button.agent-review-link");
   if (field === "aria-label") return element.matches(userContext);
   if (field === "title") return element.matches(restoreButton);
   return field === "text" && element.matches(userAuthor + "," + restoreButton);
 }
 function translateAgentChat(element, field, english, node) {
   const classes = element.classList;
+  if (field === "aria-label" && classes.contains("generation-shelf-results") && english === "Agent results") return "智能体结果";
+  if (element.matches(resultAction)) {
+    if (field === "text" && english === "View request ↗") return "查看请求 ↗";
+    if (field === "aria-label" || field === "title" || field === "data-title-tip") {
+      if (english === "Open reviewed work in Unreal") return "在虚幻编辑器中打开待评审作品";
+      const show = /^Show (.+) on canvas$/s.exec(english);
+      if (show) return "在画布上显示“" + show[1] + "”";
+      const review = /^Review (.+) request$/s.exec(english);
+      if (review) return "查看“" + review[1] + "”的请求";
+    }
+  }
   if (field === "text" && element.matches(requestLabel)) {
     return nodeRequest.get(english);
   }
-  if (field === "text" && element.matches(requestDescription)) return english;
+  if (field === "text" && element.matches(reviewAlert) && copyId(english) === "18df7730f7af7529") return "此反馈对应的卡片已不可用。";
+  if (field === "aria-label" && classes.contains("viewer-agent-request") && english.endsWith(" · Open feedback request")) {
+    return english.slice(0, -"Open feedback request".length) + "打开反馈请求";
+  }
+  if (field === "text" && element.matches(requestDescription)) {
+    return node === element.lastChild ? cardRequest(english, element) ?? english : english;
+  }
+  if (field === "text" && element.matches('[role="tooltip"][data-menu-layer] > div > div:nth-child(2)') && /^(?:Saved for later · )?(?:Needs your input|Review when ready): /.test(english)) {
+    const name = element.previousElementSibling?.textContent;
+    for (const description of element.ownerDocument.querySelectorAll(requestDescription)) {
+      if (name !== description.firstChild?.nodeValue) continue;
+      const request = cardRequest(english, description);
+      const current = description.lastChild?.nodeValue;
+      if (request && (current === request || current === english)) return request;
+    }
+  }
   if (field === "aria-label" && element.matches(requestButton)) {
     const description = element.nextElementSibling;
     const name = description?.matches("span[hidden][id]") && description.firstChild?.nodeType === 3 ? description.firstChild.nodeValue : null;
@@ -5646,11 +5772,14 @@ function translateAgentChat(element, field, english, node) {
     if (request) return prefix + request;
   }
   if (field === "text") {
-    if (classes.contains("agent-status-text") && element.matches(".agent-chat-status > .agent-status > span")) {
-      const base = english.replace(/(?:…|\.\.\.)$/, "");
-      const translated = statusText.get(base);
-      if (translated) return translated + (english === base ? "" : "…");
-      if (base.startsWith("Waiting for approval: ")) return "等待批准：" + english.slice("Waiting for approval: ".length);
+    if (classes.contains("agent-status-text") && element.matches(".agent-chat-status > .agent-status > span") || element.matches(".agent-shelf-person-copy > small,.agent-activity-presence > div > strong + span,.generation-shelf-menu-option:has(.shelf-collaborator-avatar) .ue-menu-detail")) {
+      return element.matches(".agent-shelf-person-copy > small") ? teamState(english) : agentState(english);
+    }
+    if (classes.contains("agent-shelf-description")) return shelfDescription(element, english);
+    if (element.matches(".agent-shelf-tooltip > div > div")) return shelfTooltip(element, english);
+    if (element.matches('[role="tooltip"][data-menu-layer][id]') && english.startsWith("Working with: ")) {
+      const trigger = element.ownerDocument.querySelector(".agent-squad-roster [aria-describedby]:has(> .agent-squad-launcher)");
+      if (trigger?.getAttribute("aria-describedby") === element.id) return "正在协作的智能体：" + english.slice(14);
     }
     if (classes.contains("shelf-skills-notice") && element.getAttribute("role") === "note") return translateSkillNotice(english);
     if (classes.contains("agent-chat-message-author") && element.matches(userAuthor)) {
@@ -5678,11 +5807,23 @@ function translateAgentChat(element, field, english, node) {
     }
   }
   if (field === "aria-label") {
+    if (classes.contains("generation-input-item") && element.closest(".mini-agent-chat-selection") && english.endsWith(" · Agent context")) {
+      return english.slice(0, -"Agent context".length) + "智能体上下文";
+    }
+    if (element.matches(".mini-agent-chat-inputs > button") && english.startsWith("Remove ") && english.endsWith(" context")) {
+      return "移除“" + english.slice(7, -8) + "”的上下文";
+    }
+    if (classes.contains("agent-shelf-head") && english.startsWith("Select ") && english.endsWith(" agent")) return "选择智能体“" + english.slice(7, -6) + "”";
+    if (classes.contains("agent-shelf-locate") && english.startsWith("Locate ")) return "定位智能体“" + english.slice(7) + "”";
     if (english === "Message context" && element.matches(userContext)) return "消息上下文";
     if (element.closest(".chat-skills-entry") && element.matches('input,button,[role="switch"],[role="checkbox"]')) {
       if (english.startsWith("Enable ")) return "启用 " + english.slice(7);
       if (english.startsWith("Inherited ")) return "继承的技能：" + english.slice(10);
     }
+  }
+  if ((field === "title" || field === "data-title-tip") && element.matches(".mini-agent-chat-selection > .generation-input-item")) {
+    const context = /^(.+) · Included with your message( · Pinned input)?$/s.exec(english);
+    if (context) return context[1] + " · 随消息发送" + (context[2] ? " · 已固定输入" : "");
   }
   if (field === "title" && element.matches(restoreButton)) {
     if (copyId(english) === "8356c07c3afad5d1") return "请先检查对话，避免重复发送。";
@@ -5692,6 +5833,511 @@ function translateAgentChat(element, field, english, node) {
     if (english === "Stop agent") return "停止智能体";
     if (english === "Stop agent (Esc)") return "停止智能体（Esc）";
     if (english === "Send") return "发送";
+  }
+}
+
+// src/agent-work.ts
+function teamSubtitle(el, text) {
+  for (let owner = currentFiber(el); owner; owner = owner.return) {
+    const { chat, chats } = owner.memoizedProps ?? {};
+    if (!chat || !chats) continue;
+    if (chat.title !== (chat.agentName ?? chat.title)) return;
+    if (text === "Saved work") return "已保存的工作";
+    if (text.startsWith("Helping ")) return "正在协助 " + text.slice(8);
+    const count = /^(\d+) (past )?teammates?$/.exec(text);
+    if (count) return count[1] + (count[2] ? " 名曾合作的队友" : " 名队友");
+    return;
+  }
+}
+var requestTypes = new Map(Object.entries({
+  Preference: "选择偏好",
+  Review: "评审",
+  Question: "提问",
+  "Team proposal": "组队提议",
+  "Execution approval": "执行授权",
+  "Generation approval": "生成授权"
+}));
+var approvalTypes = new Map(Object.entries({
+  "Run command": "运行命令",
+  "Network access": "网络访问",
+  "Change files": "修改文件",
+  "CLI permissions": "命令行权限"
+}));
+function approvalLabel(text) {
+  const permission = /^(.+) permission$/s.exec(text);
+  return approvalTypes.get(text) ?? (permission ? permission[1] + " 授权" : void 0);
+}
+function approvalDescription(el, text) {
+  const raw = el.parentElement?.querySelector(":scope > details > pre")?.textContent;
+  if (!raw) return;
+  let input;
+  try {
+    input = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  if (!input || typeof input !== "object") return;
+  const reason = typeof input.reason === "string" ? input.reason : "";
+  const context = input.networkApprovalContext;
+  if (context?.host) {
+    const protocol = context.protocol ?? "network";
+    if (text === "Allow " + protocol + " access to " + context.host + "?") {
+      return "允许通过" + (protocol === "network" ? "网络" : " " + protocol + " ") + "访问 " + context.host + " 吗？";
+    }
+  }
+  if (input.command || input.cwd) {
+    const cmd = typeof input.command === "string" ? input.command : JSON.stringify(input.command);
+    const prefix = reason ? reason + "\n" : "";
+    const cwd = input.cwd ? "\nIn: " + input.cwd : "";
+    if (text === prefix + "Run " + (cmd ?? "the requested command") + cwd) {
+      return prefix + (cmd ? "运行命令：" + cmd : "运行所请求的命令") + (input.cwd ? "\n工作目录：" + input.cwd : "");
+    }
+  }
+  if (text.startsWith("Allow file changes")) {
+    const suffix = reason ? "\n" + reason : "";
+    const files = /^Allow file changes(?:(: | in )(.+))?\?$/s.exec(suffix && text.endsWith(suffix) ? text.slice(0, -suffix.length) : text);
+    if (files) return (files[1] === " in " ? "允许修改 " + files[2] + " 中的文件吗？" : files[2] ? "允许修改以下文件吗？\n" + files[2] : "允许修改文件吗？") + suffix;
+  }
+  if (input.permissions && !reason && copyKey(text.split("\n", 1)[0]) === "#63:594dd8112c79d084") {
+    return "本轮是否允许所请求的文件系统或网络访问？" + text.slice(text.indexOf("\n"));
+  }
+  if (input.serverName && !input.message && text === "Allow the requested " + input.serverName + " action?") {
+    return "允许执行请求的 " + input.serverName + " 操作吗？";
+  }
+}
+var states = new Map(Object.entries({
+  "To do": "待办",
+  "In progress": "进行中",
+  Waiting: "等待中",
+  "On hold": "已暂停",
+  "Needs review": "待审核",
+  Complete: "已完成",
+  Cancelled: "已取消",
+  Generating: "正在生成",
+  "Generation done · following up": "生成完成 · 正在跟进",
+  "Generation failed · following up": "生成失败 · 正在跟进"
+}));
+var changes = new Map(Object.entries({
+  Added: "已添加",
+  Updated: "已更新",
+  Reopened: "已重新打开",
+  Approved: "已批准",
+  Completed: "已完成",
+  Interrupted: "已中断"
+}));
+var actions = new Map(Object.entries({
+  "Ask owner for checkpoint": "请负责人保存检查点",
+  "Send to new owner": "发送给新负责人",
+  "Ask agent to start": "让智能体开始执行",
+  "Cancel handoff": "取消交接",
+  Message: "发消息给",
+  "Owner:": "负责人：",
+  "View activity": "查看活动",
+  "Depends on:": "依赖任务："
+}));
+var jobs = new Map(Object.entries({
+  Completed: "已完成",
+  Failed: "失败",
+  Interrupted: "已中断",
+  "Outcome unknown": "结果未知",
+  Ended: "已结束",
+  completed: "已完成",
+  failed: "失败",
+  interrupted: "已中断",
+  running: "运行中",
+  waiting: "等待中"
+}));
+var notes = /* @__PURE__ */ new Map([
+  ["Added by you · not started", "由你添加 · 尚未开始"],
+  ["Handoff cancelled by you. Ownership retained.", "你已取消交接，负责人保持不变。"],
+  ["No checkpoint recorded.", "尚无记录。"]
+]);
+function taskNote(text) {
+  const handoff = /^Handoff requested by you\. Current owner must save a checkpoint before (.+) takes over\.$/s.exec(text);
+  if (handoff) return "你已请求交接。当前负责人需要先保存检查点，然后由 " + handoff[1] + " 接手。";
+  const assigned = /^Reassigned by you from (.+)\. Not started\. Previous checkpoint: (.+)$/s.exec(text);
+  if (assigned) return "你已将任务从 " + assigned[1] + " 转交给其他智能体。尚未开始。上次检查点：" + (notes.get(assigned[2]) ?? assigned[2]);
+  return notes.get(text);
+}
+function taskEvent(text) {
+  const added = /^Added “(.+)” to the plan\.$/s.exec(text);
+  if (added) return "已将“" + added[1] + "”加入计划。";
+  const review = /^“(.+)” is ready for review\.$/s.exec(text);
+  if (review) return "“" + review[1] + "”已完成，等待审核。";
+  const update = /^(Completed|Reopened|Updated|Saved a checkpoint for|Accepted the handoff of) “(.+)”\.$/s.exec(text);
+  if (update) {
+    const name = "“" + update[2] + "”";
+    if (update[1] === "Saved a checkpoint for") return "已为" + name + "保存检查点。";
+    if (update[1] === "Accepted the handoff of") return "已接手" + name + "。";
+    return changes.get(update[1]) + name + "。";
+  }
+  const transfer = /^(Assigned|Requested a handoff of) “(.+)” to (.+)\.$/s.exec(text);
+  if (transfer) return (transfer[1] === "Assigned" ? "已将“" : "已请求将“") + transfer[2] + (transfer[1] === "Assigned" ? "”分派给 " : "”移交给 ") + transfer[3] + "。";
+}
+function processEvent(text) {
+  const count = /^(\d+) activity updates · (.+)$/.exec(text);
+  if (count && jobs.has(count[2])) return count[1] + " 条活动更新 · " + jobs.get(count[2]);
+  const event = /^([^·]+) · (.+)$/s.exec(text);
+  if (event && jobs.has(event[1])) return jobs.get(event[1]) + " · " + event[2];
+}
+function translateAgentWork(el, field, text, node) {
+  if (field === "text" && el.matches(".agent-detail-header > div > p")) return teamSubtitle(el, text) ?? null;
+  if (field === "text" && el.matches('.generation-shelf-approval > div[role="status"]') && node === el.lastChild) return approvalLabel(text);
+  if (field === "text" && el.matches(".generation-shelf-approval:not(.agent-mcp-servers) > p:has(+ small + details)")) return approvalDescription(el, text) ?? null;
+  if (el.closest(".agent-attention")) {
+    if (field === "text" && el.matches(".agent-attention article > header > small")) return requestTypes.get(text);
+    if (field === "aria-label" && el.matches(".agent-attention article")) {
+      const title = /^(.+?) from (.+)$/s.exec(text);
+      if (title && requestTypes.has(title[1])) return "来自 " + title[2] + " 的" + requestTypes.get(title[1]);
+    }
+    if (el.matches(".agent-attention article > p,.agent-attention article > header > strong")) {
+      if (node === el.firstChild && node.nextSibling?.nodeValue?.trim() === "·") return approvalLabel(text);
+      return null;
+    }
+  }
+  if (!el.closest(".agent-tasks-view,.agent-processes-view,.agent-current-task,.agent-assignee-options,.agent-detail-actions")) return;
+  if (field === "aria-label") {
+    if (el.matches(".agent-task-group") && text.endsWith(" tasks")) {
+      const state = states.get(text.slice(0, -6));
+      if (state) return state + "任务";
+    }
+    if (el.matches(".agent-task-toggle")) {
+      const task = /^(Expand|Collapse|Inspect) task: (.+)$/s.exec(text);
+      if (task) return (task[1] === "Expand" ? "展开" : task[1] === "Collapse" ? "收起" : "查看") + "任务：" + task[2];
+    }
+    if (el.matches(".agent-task-children") && text.endsWith(" subtasks")) return text.slice(0, -9) + "的子任务";
+    if (el.matches(".agent-task-assignee .agent-assignee-picker,.agent-assignee-options") && text.startsWith("Assign ") && text !== "Assign to") return "分派任务：" + text.slice(7);
+    if (el.matches(".agent-assignee-options button") && text.startsWith("Assign to ")) return "分派给 " + text.slice(10);
+    if (el.matches(".agent-activity-presence button") && text.startsWith("Reconnect ")) return "重新连接 " + text.slice(10);
+    if (el.matches(".agent-activity-task") && text.startsWith("Open task: ")) return "打开任务：" + text.slice(11);
+    if (el.matches(".agent-current-task-title") && text.startsWith("View task: ")) return "查看任务：" + text.slice(11);
+  }
+  if (field === "title" || field === "data-title-tip") {
+    if (el.matches(".agent-task-owner-input .agent-assignee-picker:has(> .agent-assignee-name:first-child)") && text === "Assign to: New agent…") return "分派给：新建智能体…";
+    if (el.matches(".agent-task-assignee") && text.startsWith("Owner: ")) return "负责人：" + text.slice(7);
+    if (el.matches(".agent-assignee-options button") && text.startsWith("Following ")) return "跟随 " + text.slice(10);
+    if (el.matches(".agent-task-assignee .agent-assignee-picker") && text.startsWith("Assign ")) {
+      const owner = el.querySelector(".agent-assignee-name")?.textContent;
+      if (owner && text.endsWith(": " + owner)) return "将“" + text.slice(7, -owner.length - 2) + "”分派给 " + owner;
+    }
+    if (el.matches(".agent-current-task-title")) {
+      const name = el.querySelector("strong")?.textContent;
+      if (name && text.startsWith(name + " · Owner: ")) return name + " · 负责人：" + text.slice(name.length + 10);
+    }
+    if (el.matches(".agent-detail-actions button") && text.endsWith(" · Result unavailable")) {
+      return text.slice(0, -"Result unavailable".length) + "结果不可用";
+    }
+  }
+  if (field !== "text") return;
+  const first = node === el.firstChild;
+  if (el.matches(".agent-task-owner-input .agent-assignee-name:first-child") && text === "New agent…") return "新建智能体…";
+  if (el.matches(".agent-task-status,.agent-task-group > h3")) return states.get(text);
+  if (el.matches(".agent-current-task-title > span:first-child") && text === "Task") return "任务";
+  if (el.matches(".agent-task-primary-actions > button,.agent-task-detail > .agent-detail-actions > button")) {
+    if (first) return text === "Open result:" ? "打开结果：" : actions.get(text);
+    if (node === el.lastChild && text === "(unavailable)" && el.firstChild?.nodeValue?.trim() === "打开结果：") return "（不可用）";
+    if (node.previousSibling?.nodeValue?.trim() === "(") return states.get(text) ?? (text === "unavailable" ? "不可用" : void 0);
+    return null;
+  }
+  if (el.matches(".agent-detail-actions > button")) {
+    if (first && text === "Open result:") return "打开结果：";
+    if (node === el.lastChild && text === "(unavailable)") return "（不可用）";
+  }
+  if (el.matches(".agent-task-copy > small")) {
+    if (text === "of" && node.previousSibling?.nodeType === 3 && node.nextSibling?.nodeType === 3) return "/";
+    if (text === "steps complete") return "步已完成";
+    const count = /^· ([\d/]+) (cancelled|steps)$/.exec(text);
+    if (count) return "· " + count[1] + (count[2] === "steps" ? " 步" : " 项已取消");
+    if (text.startsWith("· After ")) return "· 前置任务：" + text.slice(8);
+    const root = /^· (.+)’s (team|work)$/s.exec(text);
+    if (root) return "· " + root[1] + (root[2] === "team" ? "的团队" : "的工作");
+  }
+  if (el.matches(".agent-task-detail > p.agent-detail-muted:first-child")) {
+    if (first) return states.get(text);
+    if (node === el.lastChild && text === "’s work") return "的工作";
+  }
+  if (el.matches(".agent-task-history-entry > span")) {
+    if (first) return changes.get(text);
+    if (node === el.childNodes[1] && text.startsWith("by ")) return "操作人：" + text.slice(3);
+    if (text === "· Owner:" && node.nextSibling?.nextSibling?.nodeValue?.trim() === "·") return "· 负责人：";
+    if (node.nextSibling?.nextSibling?.nodeName === "TIME") return states.get(text);
+  }
+  if (el.matches(".agent-task-detail > p:not([class]),.agent-task-history-entry > p")) return taskNote(text);
+  if (el.matches(".agent-task-history-entry .agent-task-checkpoint > p") && text === "Checkpoint requested") return "已请求保存检查点";
+  if (el.matches(".agent-task-drill")) {
+    if (first && text === "Open") return "打开";
+    if (text === "subtasks ›") return "项子任务 ›";
+  }
+  if (el.matches(".agent-tasks-view > .agent-detail-disclosure > summary") && first && text === "Saved recovery information ·") return "已保存的恢复信息 ·";
+  if (el.matches(".agent-tasks-view > .agent-detail-disclosure > .agent-detail-muted") && first && text === "Saved checkpoint ·") return "检查点保存于 ·";
+  if (el.matches(".agent-task-breadcrumb > span") && first && text === "Activity for") return "任务活动：";
+  if (el.matches(".agent-detail-link") && first && text === "Show related task:") return "查看关联任务：";
+  if (el.matches(".agent-process-session p") && first && text === "Session:") return "会话：";
+  if (el.matches(".agent-process-session p:first-of-type") && !first && text === "Saved member") return "已保存的成员";
+  if (el.matches(".agent-activity-diagnostics .agent-detail-notice") && !first) {
+    if (text === "· No recent activity update. Agent turn is active.") return "· 最近没有活动更新，智能体仍在处理请求。";
+    if (text === "activity updates could not be retained.") return "条活动更新未能保存。";
+  }
+  if (el.matches(".agent-activity-entry > div > header > strong") && text === "Task update" && el.closest("article")?.querySelector('.agent-activity-avatar > span[aria-hidden="true"]')?.textContent === "◇") return "任务更新";
+  if (el.matches(".agent-activity-entry > div > p,.agent-activity-detail > p")) {
+    const article = el.closest("article");
+    const key = article && renderedFiber(article)?.key;
+    if (key?.startsWith("task:")) return el.parentElement?.matches("details") ? taskNote(text) : taskEvent(text);
+    if (key?.startsWith("process:") && !el.parentElement?.matches("details")) return processEvent(text);
+  }
+  if (el.matches(".agent-process-row > strong")) return processEvent(text);
+  if (el.matches(".agent-process-row > .agent-task-meta > span") && !first && text === "· Closed") return "· 已关闭";
+  if (el.matches(".agent-process-row > .agent-detail-muted")) {
+    if (text === "Agent update") return "智能体更新";
+    if (text === "Observed activity") return "检测到的活动";
+    if (text === "· updated") return "· 更新于";
+    if (text === "min ago") return "分钟前";
+  }
+  if (el.matches(".agent-process-row details > p") && first && node.nextSibling) {
+    if (text === "Source:") return "来源：";
+    if (text === "Started:") return "开始时间：";
+    if (text === "Last update:") return "上次更新：";
+    if (text === "Ended:") return "结束时间：";
+  }
+}
+
+// src/locales/agent-feedback.json
+var agent_feedback_default = {
+  actions: {
+    "Close check-in": "关闭对话",
+    "#36:6b723f39743406ee": "查看待处理的评审请求",
+    "Use current result": "使用当前结果",
+    Messages: "消息",
+    Send: "发送",
+    "Open Messages": "打开消息",
+    "Open in Extended": "在扩展视图中打开",
+    "#37:6c92f6d6aa531a43": "在扩展视图中打开并固定请求",
+    "Focus request": "定位请求",
+    "Collapse request": "收起请求",
+    "#33:863d5cbebe987be0": "关闭并留待稍后处理（Esc）",
+    "Inspect in Unreal": "在虚幻编辑器中查看",
+    "Open in Unreal": "在虚幻编辑器中打开",
+    Choose: "选择",
+    Chosen: "已选择",
+    Inspect: "查看",
+    "Show all candidates": "显示全部候选项",
+    "Draw on this image": "在此图像上绘制",
+    "Attach marks": "附加标记",
+    "Remove attachment": "移除附件",
+    "Dismiss request": "忽略请求",
+    "Please wait…": "请稍候…",
+    "Review updated cards": "查看更新后的卡片",
+    "#41:e92eeff2a3772a3f": "将这条反馈用于当前请求",
+    "Retry draft storage": "重新保存草稿",
+    "Sending…": "正在发送…",
+    "Approve & send": "批准并发送",
+    "Reject & send": "拒绝并发送",
+    "Send feedback": "发送反馈",
+    "Retry send": "重新发送",
+    "Develop this": "继续完善此方案",
+    Approve: "批准",
+    "Request changes": "要求修改",
+    Reject: "拒绝",
+    Clear: "清除",
+    Cancel: "取消",
+    "Back to the work": "返回作品",
+    "Neither direction": "两个方向都不合适",
+    "Send preference": "发送偏好",
+    "Clear choice": "清除选择",
+    "Use reason for current output": "将此理由用于当前结果",
+    "Rate 1": "评为 1 星",
+    "Rate 2": "评为 2 星",
+    "Rate 3": "评为 3 星",
+    "Rate 4": "评为 4 星",
+    "Rate 5": "评为 5 星",
+    "Clear your rating": "清除我的评分"
+  },
+  labels: {
+    "Message to agent": "给智能体的消息",
+    "Feedback on Unreal work": "对虚幻编辑器中作品的反馈",
+    "Optional comparison feedback": "对比意见（可选）",
+    "Message about this work…": "就这项工作发送消息…",
+    "#55:cf795b9df7c9526a": "提供反馈、提出问题或给出指令…",
+    "Speak your message…": "请说出消息内容…",
+    "#37:71c02a895a966a9b": "希望智能体保留或改动哪些内容？",
+    "#83:15ab6d8d5cca6a03": "这个结果有哪些你喜欢或不喜欢的地方？智能体会记住你的反馈。（可选）",
+    "Result to review": "待评审结果",
+    "Respond to this work": "反馈此作品",
+    "Rate Unreal work": "为虚幻编辑器中的作品评分"
+  },
+  status: {
+    "Optional feedback": "可选反馈",
+    "Response sent": "已发送回复",
+    "Needs your input": "等待你回复",
+    "Wants to show you": "请你查看",
+    "Feedback requested": "待反馈",
+    "Ready to look at": "待查看",
+    "Saved for later": "稍后处理",
+    Question: "问题",
+    Review: "评审",
+    Preference: "偏好",
+    "Awaiting feedback": "等待反馈",
+    approved: "已批准",
+    rejected: "已拒绝",
+    changes: "要求修改",
+    Rating: "评分",
+    "Preparing…": "正在准备…",
+    Responded: "已回复"
+  },
+  notes: {
+    About: "关于",
+    "#36:f2ec9babcffd2bbc": "就此项工作给智能体下达指令。",
+    "#42:df59e4318000f854": "按 Enter 发送，按 Shift+Enter 换行",
+    "Anything else (optional)": "其他补充（可选）",
+    "In your own words": "直接描述你的想法",
+    "#57:30a2f8aa47cac794": "可以只回答部分问题，也可以直接用文字回复。",
+    "Choose on the candidate cards.": "请在候选卡片上选择。",
+    "#76:70cfcdcbe60a12fb": "这里暂时无法批注。你可以用文字描述相应区域。",
+    "The request changed.": "请求已变更。",
+    "#40:141a8da702f5f5b4": "请在这里回复，查看操作仍在虚幻编辑器中进行。",
+    "#114:eb7aeea4c8a0e4f0": "这里无法在图像上绘制。你可以只回答部分问题，或用文字描述。",
+    "#129:09ca983d2ad60fc6": "请查看更新后的卡片并重新回答。文字备注将保留，选择、评分、数值和附加的标记将清除。",
+    "#43:c5b0e81be51cceea": "回复会随已评审的作品一同保存。",
+    "Explore another direction": "探索其他方向",
+    "Choose a direction on the work": "请在作品上选择一个方向",
+    "#46:c2ec53876987b101": "。此选择仅表示偏好，不代表批准作品。",
+    "#68:231af7a6ecadaa7f": "请求中的结果已变更。请清除当前选择并重新评审。",
+    "#45:00c56929b86d46b7": "请单独打开一个已保存的结果进行评审。",
+    "#55:296e6946e7f0c92b": "智能体会将相关反馈保存到评审目录。",
+    "Requested tool:": "请求的工具：",
+    "#46:d09f773a908cb38c": "。智能体可以查看你的批注。",
+    "#129:3972f843139820ee": "重启前已记录此评审，但无法确认是否送达。点击下方确认后，会使用此理由创建新的评审。",
+    "#43:4fc9e33762216e5f": "项未回答 · 发送后将结束本次请求",
+    "#56:c11de6e5eafafe1d": "评审已保存。在画布中撤销即可撤回评审。",
+    "#44:b97932605fbfdd6e": "正在发送回复。你可以继续工作。"
+  },
+  errors: {
+    "#80:c954adfa081b6845": "添加这段录音后反馈会超出长度限制。请缩短草稿后重试。",
+    "#49:588a2fc87a39e822": "问题已变更，请重新打开当前请求。",
+    "#74:f79e5f3cc86afd77": "答案不符合问题要求，请核对问题和答案。",
+    "#72:e8272d7725cde778": "请求已变更，请打开智能体最新的请求后再回答。",
+    "#87:2c94ab50cba40e10": "请回到原工程查看更新后的卡片。草稿已保存。",
+    "#55:79279676c3dc4698": "请求的视图暂不可用。草稿已保存。",
+    "#86:57ad0d86914cfedf": "请求的查看器未能打开。草稿已保存，请重新点击“查看”。",
+    "#111:352d95bd62e5c40b": "请在扩展视图中打开这张图像，再使用批注功能。要标记视频或三维作品，请先截取图像。",
+    "#60:a30d1f5119cd018f": "请在扩展视图中打开所需图像，再附加标记。",
+    "#54:873955083934dee8": "请等待工程加载完成后再发送。",
+    "#86:37ec690c803b9901": "准备回复时请求或草稿已变更。请核对后再发送。",
+    "#76:077cee2913aa264c": "准备回复时工程已变更。请核对后再发送。",
+    "#63:da9dec1b5ff13b76": "视图暂不可用，请求已保留，请重试。",
+    "#98:cd75bc54068ff441": "结果已变更，或此评审已记录。发送前请确认当前结果。",
+    "#88:06ddd2dcec77e89f": "评审已修改或撤回。请取消并重新查看结果后再发送。",
+    "#42:6f28f0b56ea753e9": "请先打开请求中的作品，再回复。",
+    "#81:306fe1390e3c35c0": "评审期间结果已变更，请取消并查看新结果。",
+    "#90:09ce501049d63b68": "准备消息时结果已变更，发送前请核对当前结果。",
+    "#51:69ecaaa4ac8036f3": "请先解锁正在评审的作品，再记录反馈。",
+    "#91:3bebf6c1f3811c27": "已连接的虚幻编辑器已更换。请让智能体为当前编辑器准备新的评审。"
+  }
+};
+
+// src/agent-feedback.ts
+var actions2 = new Map(Object.entries(agent_feedback_default.actions));
+var labels2 = new Map(Object.entries(agent_feedback_default.labels));
+var states2 = new Map(Object.entries(agent_feedback_default.status));
+var notes2 = new Map(Object.entries(agent_feedback_default.notes));
+var errors = new Map(Object.entries(agent_feedback_default.errors));
+function copy(table, text) {
+  return table.get(text.length > 32 ? copyKey(text) : text);
+}
+var feedbackScope = ".agent-review-dock,.agent-attention-preview,.agent-item-response,.agent-feedback-card,.agent-feedback-form,.agent-check-in,.agent-delivery-receipt,.agent-response-composer,.agent-review-response";
+var controls = ".agent-context-header-actions button,.agent-review-decisions > button,.agent-review-form > button,.agent-review-submit-actions > button,.agent-preview-muted > button,.agent-feedback-error > button,.agent-feedback-submit > button,.agent-feedback-form > fieldset > button,.agent-feedback-annotations button,.agent-item-response > button,.agent-feedback-card > button,.agent-check-in button,.agent-delivery-receipt > button,.agent-review-form > p > button,.agent-preview-rating button";
+var notice = '.agent-response-hint,.agent-feedback-form > label,.agent-feedback-form > small,.agent-feedback-form > fieldset > small,.agent-review-form > p,.agent-review-response > p,.agent-preview-muted > p,.agent-attention-body > p[role="status"],.agent-feedback-annotations > small,.agent-delivery-receipt > p';
+function receipt(text) {
+  const sent = /^(Response|Feedback|Message) sent to (.+)\.$/s.exec(text);
+  if (sent) return (sent[1] === "Feedback" ? "反馈" : sent[1] === "Message" ? "消息" : "回复") + "已发送给 " + sent[2] + "。";
+  const partial = /^Response sent\. (\d+) unanswered items? remain[s]? available here\.$/.exec(text);
+  if (partial) return "回复已发送。仍可在这里回答其余 " + partial[1] + " 项。";
+}
+function translateAgentFeedback(el, field, text, node) {
+  const first = node === el.firstChild;
+  const last = node === el.lastChild;
+  if (el.matches(controls)) {
+    if (field === "aria-label" && el.matches(".agent-feedback-pencil") && text.startsWith("Annotate ")) return "批注 " + text.slice(9);
+    if (field === "aria-label" && el.matches(".agent-feedback-card button") && text.startsWith("Inspect ")) return "查看 " + text.slice(8);
+    return copy(actions2, text);
+  }
+  if (field === "aria-label") {
+    if (el.matches(".agent-attention-preview")) {
+      const title = /^(.+) (attention|question|feedback)$/s.exec(text);
+      if (title) return title[1] + (title[2] === "question" ? "的问题" : title[2] === "feedback" ? "的反馈请求" : "的待处理事项");
+    }
+    if (el.matches(".agent-check-in") && text.startsWith("Check in with ")) return "查看智能体“" + text.slice(14) + "”的状态";
+    if (el.matches(".agent-check-in textarea") && text.startsWith("Message ")) return "发消息给 " + text.slice(8);
+    if (el.matches(".agent-item-response") && text.startsWith("Respond to ")) return "回复“" + text.slice(11) + "”";
+    if (el.matches(".agent-preview-rating") && text.startsWith("Rate ") && text !== "Rate Unreal work") return "为“" + text.slice(5) + "”评分";
+    if (el.matches(".agent-item-response .agent-review-form textarea") && text.startsWith("Optional feedback for ")) return "对“" + text.slice(22) + "”的反馈（可选）";
+    if (el.matches('.agent-feedback-candidate [role="combobox"]') && text.endsWith(" frame")) return text.slice(0, -6) + "的帧";
+    if (el.matches(".agent-feedback-card") && text.startsWith("Preferred result: ")) return "偏好结果：" + text.slice(18);
+    if (el.matches(".agent-preview-rating,.agent-review-decisions,.agent-viewer-result-tabs,.agent-feedback-form > label > textarea,.agent-response-composer textarea")) return copy(labels2, text);
+  }
+  if (field === "placeholder" && el.matches(".agent-check-in textarea,.agent-response-composer textarea,.agent-review-form textarea")) return copy(labels2, text);
+  if (field === "title" || field === "data-title-tip") {
+    if (el.matches(".agent-feedback-card > small") && text.endsWith(" · Preferred result")) return text.slice(0, -16) + "偏好结果";
+    if (el.matches(".agent-viewer-result-tabs button") && text.endsWith(" · Current output")) return text.slice(0, -14) + "当前结果";
+  }
+  if (field !== "text") return;
+  if (el.matches(".agent-context-header small,.agent-preview-rating > span,.agent-target-summary > small,.agent-check-in-receipt")) {
+    const items = /^· (\d+) items$/.exec(text);
+    if (items) return "· " + items[1] + " 项";
+    if (el.matches(".agent-check-in-receipt")) {
+      if (text.startsWith("Queued for ")) return "已加入 " + text.slice(11) + " 的队列";
+      if (text.startsWith("Sending to ") && text.endsWith("…")) return "正在发送给 " + text.slice(11);
+      const accepted = /^Accepted by (.+) · Follow progress in Messages$/s.exec(text);
+      if (accepted) return accepted[1] + " 已接收 · 可在“消息”中查看进度";
+    }
+    return states2.get(text);
+  }
+  if (el.matches(".agent-check-in-context")) {
+    if (first && text === "About") return "关于";
+    if (!first && !el.getAttribute("title") && text === "this work") return "此作品";
+  }
+  if (el.matches(".agent-check-in-summary")) {
+    if (text.startsWith("Working: ")) return "正在处理：" + text.slice(9);
+    return copy(notes2, text);
+  }
+  if (el.matches(".agent-feedback-card > small") && last && !first && text === "Preferred result") return "偏好结果";
+  if (el.matches(".agent-feedback-form legend") && text === "Preferred result" && el.parentElement?.querySelector(".agent-feedback-candidate,:scope > button")) return "偏好结果";
+  if (el.matches(".agent-feedback-candidate > button") && first) return actions2.get(text);
+  if (el.matches(".agent-feedback-candidate > label") && first && text === "Frame") return "帧";
+  if (el.matches(".agent-feedback-candidate option") && text === "Choose a frame") return "选择帧";
+  if (el.matches(".agent-feedback-annotations small")) {
+    if (text === "Attached") return "已附加";
+    if (text === "strokes") return "笔";
+    if (/^· frame \d+$/.test(text)) return "· 第 " + text.slice(8) + " 帧";
+  }
+  if (el.matches(".agent-preview-location")) {
+    if (first && text === "In another canvas ·") return "位于其他画布 ·";
+    if (first && text === "Unreal Editor ·") return "虚幻编辑器 ·";
+    if (last && node.previousSibling?.nodeValue?.includes("编辑器")) {
+      if (text === "Asset") return "资产";
+      if (text === "Scene") return "场景";
+    }
+  }
+  if (el.matches(".agent-target-summary > span,.agent-item-response > .agent-preview-muted,.agent-preview-target-body > .agent-preview-muted")) {
+    if (first && text === "Viewing") return "正在查看";
+    if (!first && last && text === "Current output") return "当前结果";
+    if (!first && last && text === "this output") return "此结果";
+  }
+  if (el.matches('.agent-feedback-error,[role="alert"],.agent-check-in-receipt')) {
+    const error = copy(errors, text);
+    if (error) return error;
+  }
+  if (el.matches('.agent-delivery-receipt,[role="status"]')) {
+    const sent = receipt(text);
+    if (sent) return sent;
+  }
+  if (el.matches(notice)) {
+    if (el.matches(".agent-review-form > p") && text.endsWith(" selected for development")) return "已选择继续完善“" + text.slice(0, -" selected for development".length) + "”";
+    const draft = /^Draft for (.+)\. The result changed or is unavailable; sending is blocked\.$/s.exec(text);
+    if (draft) return "草稿对应" + (draft[1] === "the previous output" ? "上一个结果" : "“" + draft[1] + "”") + "。结果已变更或不可用，暂时无法发送。";
+    const selected = /^(\d+) chosen on the work$/.exec(text);
+    if (selected) return "已在作品上选择 " + selected[1] + " 项";
+    return copy(notes2, text);
   }
 }
 
@@ -5706,7 +6352,9 @@ var agent_setup_default = {
     "Always ask": "始终询问",
     "Ask if risky": "有风险时询问",
     Autonomous: "自主执行",
-    Effort: "推理强度",
+    Effort: "复核力度",
+    Reasoning: "推理强度",
+    "Improve my prompt": "优化我的提示词",
     Light: "轻量",
     Standard: "标准",
     Thorough: "深入",
@@ -5792,6 +6440,8 @@ var agent_setup_default = {
     "36022156d9f5211d": "选择本次对话的模型。同一提供商下可在对话中切换。",
     ea7bac5f4f3561f9: "指定哪些操作需要你同意。",
     d544d0abb7f83666: "调整检查和修正结果的力度。",
+    d3ca0082f422d8d7: "智能体会保留你的要求，并根据所选模型优化提示词。关闭后按原文生成。如果选择了脚本，此设置仅用于本次运行的主提示词。",
+    d5309ff679b0e026: "控制模型回答前的推理强度。强度越高，耗时越长，消耗的额度也越多。此设置按模型保存。“自定义”中的“复核力度”控制智能体检查工作结果的程度。",
     f89dc05c638497f5: "修改或生成前均会先询问。",
     f34b57f8e5e7ab55: "一般修改可直接执行，高风险和生成操作须先确认。",
     "86e2152ad80447e6": "可自行修改并生成内容。",
@@ -5857,11 +6507,13 @@ var agent_setup_tool_groups_default = {
     "08b629159146de46": "对媒体进行裁剪、变换、剪辑或调色，可与外部编辑器交换结果。",
     "72078854e7a4fefe": "添加、修改或删除画布框架。",
     dfee40b15d8b003a: "管理子画布、子图、卡组及工作区。",
+    "4c01280446ada574": "创建和编辑子画布、子图、框架与工作流节点图，放置工作区。",
     f89f58c5655c485f: "管理画布文件，包括保存、复制与关闭。",
     e5f0eca204d28478: "读取并确认本次对话选用的技能。",
     "8b08a30f66d685f1": "创建、查看或维护智能体个性。",
     "9b86203cd7bc4418": "浏览扩展、试运行草稿、诊断加载状态或打开扩展面板。",
     f7bc2414d3de9c88: "查看模型定义、服务商路由与服务能力。",
+    "7ed9788bebc26418": "查看模型、路由、定义和服务能力，查阅帮助并定位屏幕上的控件。",
     b23c314f8bef3b95: "评估结果并记录审核意见。",
     b95589228577e007: "创建协作智能体、分配任务并联系团队成员。",
     ff1ba0b01346b098: "读写画布记忆与个人偏好。",
@@ -5932,6 +6584,7 @@ var agent_setup_tools_default = {
   customize_extension: "自定义扩展",
   define_custom_field: "定义自定义字段",
   delete_canvas: "删除画布",
+  delete_card_comment: "删除卡片评论",
   delete_connector: "删除连接器",
   delete_frame: "删除框架",
   delete_node: "删除节点",
@@ -5940,6 +6593,7 @@ var agent_setup_tools_default = {
   describe_local_server: "查看本地服务器信息",
   duplicate_canvas: "复制画布",
   duplicate_cards: "复制卡片",
+  edit_card_comment: "编辑卡片评论",
   edit_deck: "编辑卡组",
   edit_graph_inputs: "编辑节点图输入",
   edit_script_card: "编辑脚本卡片",
@@ -5948,10 +6602,12 @@ var agent_setup_tools_default = {
   execute_python: "执行 Python",
   export_result: "导出结果",
   expose_pin: "公开引脚",
+  find_control: "查找控件",
   find_node_kinds: "查找节点类型",
   freeze_render_passes: "冻结渲染通道",
   generate_from_annotations: "根据标注生成",
   get_call_result: "获取调用结果",
+  get_camera_motion: "获取摄像机运动",
   get_canvas_context: "获取画布上下文",
   get_canvas_debug: "获取画布调试信息",
   get_canvas_layout: "获取画布布局",
@@ -6049,6 +6705,7 @@ var agent_setup_tools_default = {
   send_extension_changes: "发送扩展更改",
   send_to_app: "发送到外部应用",
   set_canvas_gating_mode: "设置画布执行限制模式",
+  set_canvas_skills: "设置画布技能",
   set_card_params: "设置卡片参数",
   set_local_server_start_command: "设置本地服务器启动命令",
   set_models_in_pickers: "设置选择器中的模型",
@@ -6066,6 +6723,7 @@ var agent_setup_tools_default = {
   spawn_cutout_in_unreal: "在虚幻编辑器中生成抠图",
   start_local_server: "启动本地服务器",
   start_realtime: "启动实时处理",
+  stop_local_server: "停止本地服务器",
   stop_realtime: "停止实时处理",
   stop_run: "停止运行",
   submit_task_assessment: "提交任务评估",
@@ -6089,12 +6747,12 @@ var agent_setup_tools_default = {
 };
 
 // src/agent-settings.ts
-var labels2 = new Map(Object.entries(agent_setup_default.labels));
+var labels3 = new Map(Object.entries(agent_setup_default.labels));
 var extendedLabels = new Map(Object.entries(agent_setup_default.modelAndSetupLabels));
 var contexts = new Map(Object.entries(agent_setup_default.contextHints));
 var groupHelp = new Map(Object.entries(agent_setup_tool_groups_default.descriptions));
 function label(value) {
-  return labels2.get(value) ?? extendedLabels.get(copyId(value));
+  return labels3.get(value) ?? extendedLabels.get(copyId(value));
 }
 var hints2 = new Map(Object.entries(agent_setup_default.hints));
 var groups = new Map(Object.entries(agent_setup_tool_groups_default.labels));
@@ -6121,10 +6779,27 @@ function translateModeSummary(source) {
   const match = /^(?:(.+) · )?(Always ask|Ask if risky|Autonomous) · (Light|Standard|Thorough|Custom)$/s.exec(source);
   if (match) return (match[1] ? match[1] + " · " : "") + label(match[2]) + " · " + label(match[3]);
 }
-function isSetupList(list) {
-  if (!list.id) return false;
+function setupListOwner(list) {
+  if (!list.id) return;
   const triggers = list.ownerDocument.querySelectorAll('.agent-setup-body [role="combobox"][aria-controls]');
-  return Array.from(triggers).some((trigger) => trigger.getAttribute("aria-controls") === list.id);
+  return Array.from(triggers).find((trigger) => trigger.getAttribute("aria-controls") === list.id);
+}
+var reasoningLevels = new Map(Object.entries({
+  Default: "默认",
+  None: "无",
+  Minimal: "最低",
+  Low: "低",
+  Medium: "中",
+  High: "高",
+  "Extra high": "极高",
+  Max: "最高"
+}));
+function modelOption(control, value) {
+  if (control.matches('.agent-model-setting-select:is([aria-label="Reasoning"],[aria-label="推理强度"])')) {
+    const preset = /^Default \((.+)\)$/.exec(value);
+    return preset ? "默认（" + (reasoningLevels.get(preset[1]) ?? preset[1]) + "）" : reasoningLevels.get(value);
+  }
+  if (control.matches('.agent-model-setting-select:is([aria-label="Agent environment"],[aria-label="智能体运行环境"])') && value.startsWith("Local · ")) return "本地 · " + value.slice(8);
 }
 function translateAgentModelPlaceholder(element, english) {
   if (!element.classList.contains("agent-model-name")) return;
@@ -6150,11 +6825,20 @@ function translateAgentSettings(element, field, english, node) {
     const hint = translateHint(english);
     if (hint && element.ownerDocument.querySelector(setupScope)) return hint;
   }
-  if (!element.closest(setupScope)) {
-    if (label(english) !== void 0 && (field === "text" || field === "aria-label")) {
-      const list = element.closest('[role="listbox"]');
-      if (list && isSetupList(list)) return label(english);
+  if (field === "text" && element.matches('[role="tooltip"][data-menu-layer] > div > :is(div,strong)') && element.ownerDocument.querySelector(".settings-window-body")) {
+    if (english === "context" && node === element.lastChild && element.matches("strong") && node.previousSibling) return "上下文";
+    if (node === element.firstChild && node.nextSibling && (english === "Claude Code:" || english === "Codex:")) return english.slice(0, -1) + "：";
+    if (node === element.lastChild && node.previousSibling) {
+      const hint = contexts.get(copyId(english));
+      if (hint) return hint;
     }
+  }
+  if (field === "text" || field === "aria-label") {
+    const list = element.closest('[role="listbox"]');
+    const control = list ? setupListOwner(list) : element.closest(".agent-setup-body .agent-model-setting-select");
+    if (control) return modelOption(control, english) ?? label(english);
+  }
+  if (!element.closest(setupScope)) {
     return;
   }
   if (field === "text") {
@@ -6195,7 +6879,7 @@ function translateAgentSettings(element, field, english, node) {
     }
     if (english.endsWith(" tools") && element.matches(".personality-tool-list")) {
       const group = groups.get(english.slice(0, -" tools".length));
-      if (group) return group + "工具";
+      if (group) return group.endsWith("工具") ? group : group + "工具";
     }
   }
   if (element.closest(".personality-tool-list code,.personality-unavailable-tools code,.agent-model-name")) return null;
@@ -6207,6 +6891,20 @@ function translateAgentSettings(element, field, english, node) {
 // src/v1-settings.ts
 var agents = /^(Claude Code|Codex|(?:Gemini CLI|Cursor Agent|OpenCode|Antigravity) \(ACP\))$/;
 var languages = /^(Match Unreal Editor|Match system language)(?: \((.+)\))?$/;
+var memoryKinds = new Map(Object.entries({ style: "风格", character: "角色", concept: "概念" }));
+var relationships = new Map(Object.entries({ example: "示例", depicts: "描绘", counterexample: "反例", related: "相关" }));
+var concept = '.settings-row:has(.settings-row-value input:is([aria-label="Concept name"],[aria-label="概念名称"]))';
+function memoryHint(el, source) {
+  const match = /^(Source|Learned from): (.+)$/s.exec(source);
+  if (!match) return;
+  const learned = match[1] === "Learned from";
+  const control = learned ? concept : '.settings-row textarea:is([aria-label="Preference"],[aria-label="偏好"])';
+  if (!el.ownerDocument.querySelector(".settings-window-body " + control)) return;
+  const origin = match[2];
+  if (!learned && origin === "Edited in Settings") return "来源：在设置中编辑";
+  if (learned && origin === "Confirmed in Settings") return "来源：在设置中确认";
+  return (learned ? "学习来源：" : "来源：") + origin;
+}
 var kinds = new Map(Object.entries({
   image: "图像",
   video: "视频",
@@ -6358,7 +7056,24 @@ function translateV1Settings(el, field, source, node) {
     if (kind) return "搜索" + kind + "模型…";
   }
   if (el.matches("button.model-picker-trigger") || el.closest(".model-picker-menu")) return modelRow(el, field, source, node);
+  if (field === "text" && el.matches('[role="tooltip"][data-menu-layer]')) return memoryHint(el, source);
   if (!el.closest(".settings-window-body > main")) return;
+  if (field === "aria-label" && el.closest(concept)) {
+    if (el.matches("a") && source.startsWith("Open reference image ")) return "打开参考图像“" + source.slice(21) + "”";
+    if (el.matches("button") && source.startsWith("Remove reference ")) return "移除参考“" + source.slice(17) + "”";
+  }
+  if (field === "text" && el.matches('.settings-row-value :is([role="alert"],[role="status"])')) {
+    const offline = /^Can't reach the Unreal Canvas server at (https?:\/\/\S+)\. It may have stopped or be restarting\.$/.exec(source);
+    if (offline) return "无法连接到 " + offline[1] + " 上的 Unreal Canvas 服务。服务可能已停止或正在重启。";
+    const separator = source.lastIndexOf(" — ");
+    const start = separator < 0 ? 0 : separator + 3;
+    if (copyKey(source.slice(start)) === "#57:b5cfcbe86f65cadd") return source.slice(0, start) + "需要授权。请在“管理连接”中完成设置。";
+  }
+  if (field === "text" && el.matches(".settings-row label") && el.closest(concept)) {
+    const entry = /^(style|character|concept): (.+)$/s.exec(source);
+    if (entry) return memoryKinds.get(entry[1]) + "：" + entry[2];
+  }
+  if (field === "text" && el.matches(".settings-row-value div:has(> strong + small,> strong + div + small)") && node.previousSibling?.nodeValue?.trim() === "·" && el.closest(concept)) return relationships.get(source);
   if (field === "text") {
     if (el.matches('.settings-row-value button[role="combobox"] > span > span') && source.startsWith("Match ")) return languageLabel(source);
     if (el.matches(".settings-row label") && source.endsWith(" executable")) {
@@ -6442,7 +7157,7 @@ var panels = new Map(Object.entries({
   Toolbox: "工具箱",
   Operations: "操作记录"
 }));
-var actions = /* @__PURE__ */ new Map([
+var actions3 = /* @__PURE__ */ new Map([
   ["create-menu", ["Add to Canvas", "添加到画布"]],
   ["focused-copy", ["Copy & paste", "复制与粘贴"]],
   ["focused-more", ["More", "更多"]],
@@ -6473,10 +7188,10 @@ var actions = /* @__PURE__ */ new Map([
 ]);
 for (const [name, zh] of kinds2) {
   const id = "shelf:" + (name === "Other" ? "custom" : name.toLowerCase() + "-generator");
-  actions.set(id, [name, zh]);
-  actions.set(id + ":direct", ["Generate " + name, "生成" + zh]);
+  actions3.set(id, [name, zh]);
+  actions3.set(id + ":direct", ["Generate " + name, "生成" + zh]);
 }
-actions.set("shelf:custom:direct", ["Choose a script", "选择脚本"]);
+actions3.set("shelf:custom:direct", ["Choose a script", "选择脚本"]);
 var actionHints = /* @__PURE__ */ new Map([
   ["#49:575cbf2ebd1e1427", ["focused-adjust", "需要已有结果的图像或视频卡片才能调整。"]],
   ["#62:016d612c6e8c5126", ["create-deck", "请选择至少两张卡片，或一张有多个版本的卡片。"]],
@@ -6560,7 +7275,7 @@ function focusedAction(el, field, source, readCanvas) {
   const action = getRenderedMenuAction(button);
   const label2 = pin ? pin[2] : source;
   if (!action || action.label !== label2) return;
-  const pair = actions.get(action.id);
+  const pair = actions3.get(action.id);
   const graph = /^shelf:[^:]+:([a-f0-9-]{36})$/.exec(action.id);
   const name = pair?.[0] === label2 ? pair[1] : graph ? builtinGraphName(graph[1], label2, readCanvas) : void 0;
   if (pin) return (pin[1] === "Pin" ? "置顶" : "取消置顶") + "“" + (name ?? label2) + "”";
@@ -6708,7 +7423,7 @@ function translateSetupFlow(el, field, source) {
     if (outdated) return "需要更新 · 当前为 v" + outdated[1] + "，需要 " + outdated[2] + " 或更高版本";
   }
   if (el.matches("p.setup-text,.setup-step-detail")) {
-    const missing = /^(.+) is not installed or wasn't found on this computer\.$/.exec(source);
+    const missing = /^(.+) is not installed or (?:wasn't|was not) found on this computer\.$/.exec(source);
     if (missing) return "本机尚未安装或找不到 " + missing[1] + "。";
     const install = /^Install (.+) or set its executable path under Advanced · local configuration\.$/.exec(source);
     if (install) return "请安装 " + install[1] + "，或在“高级设置”的本地配置中指定可执行文件路径。";
@@ -6717,6 +7432,7 @@ function translateSetupFlow(el, field, source) {
     if (source.endsWith(" (") && acp.test(source.slice(0, -2))) return source.slice(0, -2) + "（";
     if (source === ") is not installed or wasn't found on PATH.") return "）尚未安装或无法在 PATH 中找到。";
     if (source === "Install Gemini CLI (") return "请安装 Gemini CLI（";
+    if (source === "Install the Cursor CLI (") return "请安装 Cursor CLI（";
     if (source === "Install the OpenCode CLI (") return "请安装 OpenCode CLI（";
     if (source === "Install the Antigravity CLI (") return "请安装 Antigravity CLI（";
     if (source === "), then sign in by running") return "），然后在终端中运行";
@@ -6729,7 +7445,7 @@ function translateSetupFlow(el, field, source) {
 // src/translate.ts
 var attributes = ["title", "aria-label", "aria-description", "placeholder", "data-tooltip", "data-title-tip", "alt"];
 var scopeAttributes = ["class", "role", "contenteditable", "translate", "data-testid", "data-package-row", "data-value", "data-role", "data-solo", "data-model-provider", "disabled", "aria-checked"];
-var protectedContent = 'script,style,pre,code,.cm-content,.view-lines,[translate="no"],[data-merlin-text-surface],.canvas-card-header,.agent-attention-preview,.agent-assignee-name,.agent-current-task-title,.merlin-scripts-name,.credential-row-label,.merlin-ops-name';
+var protectedContent = 'script,style,pre,code,.cm-content,.view-lines,[translate="no"],[data-merlin-text-surface],.canvas-card-header,.agent-assignee-name,.agent-current-task-title,.merlin-scripts-name,.credential-row-label,.merlin-ops-name';
 var editableContent = '[contenteditable]:not([contenteditable="false"]),input,textarea,[role="textbox"]';
 var searchMessageStart = "No settings in this category match “";
 var searchEndLength = 73;
@@ -6775,6 +7491,8 @@ function localize(doc, dictionary2, readCanvas) {
       translated = toolboxScriptName;
     } else if (english && element.closest(".agent-chat-message")) {
       if (isAgentChatChrome(element, field)) translated = translateAgentChat(element, field, english, node);
+    } else if (english && element.closest(feedbackScope)) {
+      translated = translateAgentFeedback(element, field, english, node);
     } else if (english && (candidates || splitMessage || english === "(" || /[A-Za-z]/.test(english))) {
       translated = translateFilterOption(element, field, english);
       if (translated === void 0) translated = translateV1Workspace(element, field, english, node, readCanvas);
@@ -6782,6 +7500,7 @@ function localize(doc, dictionary2, readCanvas) {
       if (translated === void 0) translated = translateSetupFlow(element, field, english);
       if (translated === void 0) translated = translateAgentSettings(element, field, english, node);
       if (translated === void 0) translated = translateAgentChat(element, field, english, node);
+      if (translated === void 0) translated = translateAgentWork(element, field, english, node);
       if (translated === void 0) translated = translateEditorConnection(element, field, english, node);
       if (translated === void 0) translated = translateGeometryMenu(element, field, english);
       if (translated === void 0) translated = translateNodeHover(element, field, english);
@@ -6819,8 +7538,9 @@ function localize(doc, dictionary2, readCanvas) {
       );
       const cardRename = (field === "title" || field === "data-title-tip" || field === "aria-label") && element.matches(".canvas-card-body > .canvas-card-header > div > .nopan > span") && english === element.textContent + " — Double-click to rename";
       const deckAction = field === "aria-label" && element.matches(".canvas-card-header button.canvas-card-deck-action");
+      const taskControl = field !== "text" && element.matches("button.agent-current-task-title") || field === "text" && element.matches(".agent-current-task-title > :is(span:first-child,.agent-task-status),.agent-task-owner-input .agent-assignee-name:first-child");
       const emptyTextInputHint = field === "text" && english === "Double-click to edit" && translated === "双击编辑" && element.matches(".text-input-rich[data-merlin-text-surface] > span:only-child") && !element.closest("[contenteditable]");
-      if (english === packageName || modelName || element.matches('[data-testid="provider-icon"]') || element.closest(".agent-model-name") && !(field === "text" && english && translateAgentModelPlaceholder(element, english)) || element.closest(toolboxScriptNameSelector) && !toolboxScriptName || element.closest(protectedContent) && !emptyTextInputHint && !providerLabel && !deckAction && !cardRename || element.closest(".merlin-canvas-tab") && !tabAction || field === "text" && element.closest(editableContent + ',option[value="custom"]')) translated = void 0;
+      if (english === packageName || modelName || element.matches('[data-testid="provider-icon"]') || element.closest(".agent-model-name") && !(field === "text" && english && translateAgentModelPlaceholder(element, english)) || element.closest(toolboxScriptNameSelector) && !toolboxScriptName || element.closest(protectedContent) && !emptyTextInputHint && !providerLabel && !deckAction && !cardRename && !taskControl || element.closest(".merlin-canvas-tab") && !tabAction || field === "text" && element.closest(editableContent + ',option[value="custom"]')) translated = void 0;
     }
     if (translated && original && english) {
       const start = original.indexOf(english);
@@ -7351,7 +8071,7 @@ var zh_CN_default = [
       Disconnected: "未连接",
       "New agent": "新建智能体",
       "New chat": "新建对话",
-      Effort: "推理强度",
+      Effort: "复核力度",
       Plan: "计划",
       Permissions: "权限",
       "Model for your first chat": "首次对话使用的模型",
@@ -7926,7 +8646,7 @@ var zh_CN_default = [
       Disconnected: "未连接",
       "New agent": "新建智能体",
       "New chat": "新建对话",
-      Effort: "推理强度",
+      Effort: "复核力度",
       Plan: "计划",
       Permissions: "权限",
       "Model for your first chat": "首次对话使用的模型",
@@ -9800,7 +10520,7 @@ var panels_extra_default = [
       "#99:e738fa2cb1363f93": "测试使用你的提供商账户，可能产生正常请求费用。测试仅验证连接。",
       "#38:e9ed0b37be8c0b45": "打开任一画布后可测试连接。",
       "#17:18fb99c4ce3a319d": "连接成功。",
-      "#116:02ce1ffd17a1b0bc": "可开始对话。现有提供商设置已保留，模型、权限和推理强度可在对话中更改。",
+      "#116:02ce1ffd17a1b0bc": "可开始对话。现有提供商设置已保留，模型、权限和复核力度可在对话中更改。",
       "Return to provider setup": "返回提供商设置",
       "Start chatting →": "开始对话 →",
       Done: "完成",
@@ -12900,6 +13620,210 @@ var panel_details_default = [
 // src/locales/agent-session.json
 var agent_session_default = [
   {
+    selector: ".viewer-agent-requests[role=group],.viewer-agent-request > small",
+    fields: [
+      "aria-label",
+      "text"
+    ],
+    entries: {
+      "Agent requests for this work": "与此作品相关的智能体请求",
+      Request: "请求",
+      Review: "评审"
+    }
+  },
+  {
+    selector: '.merlin-inspector-prompt[data-role="agent-message"] .merlin-inspector-prompt-label',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Agent message": "智能体消息"
+    }
+  },
+  {
+    selector: ".agent-squad-select > span:first-child,.agent-shelf-new",
+    fields: [
+      "aria-label",
+      "text",
+      "title",
+      "data-title-tip"
+    ],
+    entries: {
+      "#35:c4d1400512b847f8": "双击查看最新结果",
+      Agent: "智能体"
+    }
+  },
+  {
+    selector: '.settings-window-body .settings-row:has(.settings-row-value textarea[maxlength="400"]) :is(label,button,textarea)',
+    fields: [
+      "text",
+      "aria-label"
+    ],
+    entries: {
+      "Remembered preference": "已记住的偏好",
+      Preference: "偏好",
+      Forget: "忘记此偏好"
+    }
+  },
+  {
+    selector: '.settings-window-body .settings-row:has(.settings-row-value textarea[maxlength="1200"]) :is(button,small,input,textarea,div:has(+ input),[role=alert])',
+    fields: [
+      "text",
+      "aria-label"
+    ],
+    entries: {
+      "Concept name": "概念名称",
+      Meaning: "含义",
+      "Tentative · inferred by an agent": "暂定 · 由智能体推断",
+      "Defined by you": "由你定义",
+      "Confirm meaning": "确认含义",
+      "Save meaning": "保存含义",
+      "Forget concept": "忘记此概念",
+      "#40:ec8b58ca0fc521b8": "此画布已存在同名概念。",
+      "Saved reference version": "已保存的参考版本",
+      "#46:ff2156d300318897": "参考内容不可用，已保留原链接",
+      "Show card": "显示卡片",
+      "Remove link": "移除链接"
+    }
+  },
+  {
+    selector: ".agent-shelf-avatars,.agent-attention,.agent-attention > nav,.agent-attention > nav button,.agent-attention > p.agent-detail-muted,.agent-attention-actions > button",
+    fields: [
+      "text",
+      "aria-label"
+    ],
+    entries: {
+      Agents: "智能体",
+      "Agent attention": "智能体待处理事项",
+      "Attention filter": "筛选待处理事项",
+      "Needs you ·": "需要你处理 ·",
+      "Later ·": "稍后处理 ·",
+      "Open in Unreal": "在虚幻编辑器中打开",
+      "Compare results": "对比结果",
+      "Review at work": "在作品上评审",
+      "Reply in Messages": "前往消息回复",
+      "Return to Needs you": "移回待处理列表",
+      Later: "稍后处理",
+      "Inspect approval in Messages": "前往消息查看授权请求",
+      "Nothing saved for later.": "暂无稍后处理的事项。",
+      "Nothing needs your attention.": "暂无需要你处理的事项。"
+    }
+  },
+  {
+    selector: '.agent-chat-elsewhere[role="status"] > :is(span,button)',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "#87:b3739cdc0e716ac1": "此对话已在另一个窗口或标签页打开。点击“在这里继续”可将对话转到当前窗口。",
+      "Continue here": "在这里继续"
+    }
+  },
+  {
+    selector: '.agent-provider-setup-request,.agent-provider-setup-request[aria-label="No generation provider connected"] > p,.agent-provider-setup-request[aria-label="尚未连接生成服务商"] > p',
+    fields: [
+      "text",
+      "aria-label"
+    ],
+    entries: {
+      "No generation provider connected": "尚未连接生成服务商",
+      "#96:02e9705a0e2efe97": "尚未连接生成服务商。添加服务商后即可生成图像、视频、音频或三维资产。"
+    }
+  },
+  {
+    selector: '.mini-agent-chat-inputs,.mini-agent-chat-selection,.mini-agent-chat-compose [role="textbox"],.mini-agent-chat-empty',
+    fields: [
+      "text",
+      "aria-label",
+      "placeholder"
+    ],
+    entries: {
+      "Question context": "问题上下文",
+      "Selected context": "所选上下文",
+      "Message the agent…": "给智能体发消息…",
+      "Message the agent": "给智能体发消息"
+    }
+  },
+  {
+    selector: ".chat-skills-scope-editor > [data-app-tooltip] > div,.chat-skills-scope-editor > div > fieldset + div",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Canvas defaults": "画布默认设置",
+      "#140:7694dd46062fc0d0": "这些设置随画布保存，嵌套画布会继承它们。可以在本次对话中排除个别技能，画布上的挂接保持不变。"
+    }
+  },
+  {
+    selector: ".generation-shelf-generate,.generation-shelf-launcher",
+    fields: [
+      "aria-label",
+      "title",
+      "data-title-tip"
+    ],
+    entries: {
+      "Send to agent": "发送给智能体",
+      "Agent — expand toolshelf": "智能体 — 展开工具架"
+    }
+  },
+  {
+    selector: '.generation-shelf-menu[role="menu"]:has(.shelf-collaborator-avatar)',
+    fields: [
+      "aria-label"
+    ],
+    entries: {
+      Agent: "智能体",
+      "Work with an agent": "与智能体协作"
+    }
+  },
+  {
+    selector: ".connect-agent-row .connect-agent-status",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "MCP server copied": "已复制 MCP 服务器地址",
+      "Claude Code copied": "已复制 Claude Code 命令",
+      "Codex copied": "已复制 Codex 命令",
+      "Press Ctrl+C to copy": "按 Ctrl+C 复制",
+      "Press ⌘C to copy": "按 ⌘C 复制"
+    }
+  },
+  {
+    selector: '.settings-window-body [role="alert"],.settings-window-body .settings-row-value [role="status"]',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Couldn't list ACP agents": "无法列出 ACP 智能体",
+      "Probing…": "正在检测…",
+      "Checking…": "正在检查…"
+    }
+  },
+  {
+    selector: '[role="listbox"][id]',
+    fields: [
+      "aria-label"
+    ],
+    entries: {
+      "Review decision filter": "按评审结论筛选",
+      "Review actor filter": "按评审者筛选"
+    }
+  },
+  {
+    selector: '[role="tooltip"][data-menu-layer]',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "#102:4fe183b1a43a5c5a": "设置智能体连接、本地对话上下文、对话和活动偏好，以及跨对话记忆。",
+      "#54:a76c25d6a08b7f51": "管理在本机运行的 Claude Code 和 Codex 对话。",
+      "#220:421a8668d498e700": "所有智能体共享这些跨对话记忆的个人偏好。修改从下一轮对话开始生效。忘记偏好会删除对应记忆，原始消息仍保留在对话中。",
+      "#217:af720f0a11303203": "这里记录项目历次评审的结论和理由，反映评审时的结果。撤回有误的评审后，智能体将不再检索它，原始记录仍会保留。",
+      "#229:a89972f3c9dab2e0": "当前画布及其嵌套框架中学到的风格、角色和概念只保存在你的 Unreal Canvas 个人配置中，仅供此画布使用。参考链接指向保存时的媒体版本。"
+    }
+  },
+  {
     selector: ".agent-welcome-actions > button.agent-welcome-primary",
     fields: [
       "text",
@@ -12930,7 +13854,7 @@ var agent_session_default = [
     }
   },
   {
-    selector: ".agent-squad-roster, .agent-squad-roster > header, .agent-squad-move-help, .agent-squad-launcher, .agent-squad-collapse, .agent-squad-resize, .agent-squad-current > span, .agent-squad-tasks",
+    selector: '.agent-squad-roster, .agent-squad-roster header[role="group"], .agent-squad-move-help, .agent-squad-launcher, .agent-squad-collapse, .agent-squad-resize, .agent-squad-current > span, .agent-squad-tasks',
     fields: [
       "text",
       "aria-label"
@@ -13087,6 +14011,117 @@ var agent_session_default = [
       "Signing in…": "正在登录…",
       "Sign in": "登录",
       "Open the sign-in page": "打开登录页面"
+    }
+  }
+];
+
+// src/locales/agent-work.json
+var agent_work_default = [
+  {
+    selector: ".agent-task-composer fieldset > label,.agent-task-composer fieldset > label > input,.agent-task-compose-row > button,.agent-task-dependencies > summary,.agent-task-composer .agent-detail-actions button,.agent-task-composer p.agent-detail-muted",
+    fields: [
+      "text",
+      "aria-label",
+      "placeholder",
+      "title"
+    ],
+    entries: {
+      "Agent name (optional)": "智能体名称（可选）",
+      "Name automatically": "自动命名",
+      Dependencies: "依赖项",
+      "Task dependencies": "任务依赖",
+      "Create task": "创建任务",
+      "Saving…": "正在保存…",
+      "Create & assign": "创建并分派",
+      Cancel: "取消",
+      "#72:b9fe4deae40b742b": "将任务加入计划。你让智能体开始时，它才会执行这项任务。"
+    }
+  },
+  {
+    selector: '.agent-task-composer p[role="alert"],.agent-tasks-view > [role="alert"],.agent-tasks-view > [role="status"],.agent-tasks-view > .agent-detail-notice',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "#45:93f49f2ccbf7c8f4": "新智能体已保留，重试时将继续使用它。",
+      "#39:b954294daf2d49a1": "请选择此团队中可用的智能体。",
+      "#43:fce27f67d9f9e807": "请先重新打开团队负责人，再分派任务。",
+      "#45:fcac03af9fbc5ceb": "请输入任务标题，最多 500 个字符。",
+      "#83:d38501f8bb2dc2b6": "这项任务已经保存。请关闭表单并检查该任务，再创建新任务。",
+      "#49:46ced360fc9c01c7": "对话历史仍在加载，请稍后重试。",
+      "#33:4b98bcbfa01d8431": "此任务已不可用。",
+      "No handoff is pending.": "没有待处理的交接。",
+      "#49:e870ec3bf205a368": "交接情况已变更，请核对后再取消。",
+      "#56:fedd688d0a665820": "此智能体已关闭，任务和工作成果仍然保留。",
+      "#116:7dc3851d8a7c5cfd": "智能体已收到消息。智能体更新任务后，这里会显示进度和交接确认情况。"
+    }
+  },
+  {
+    selector: '.agent-assignee-options[role="dialog"]',
+    fields: [
+      "aria-label"
+    ],
+    entries: {
+      "Assign to": "分派给"
+    }
+  },
+  {
+    selector: ".agent-assignee-options button.ue-menu-item:not([aria-label]) > .ue-menu-label",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "New agent…": "新建智能体…"
+    }
+  },
+  {
+    selector: ".agent-task-empty > :is(strong,p),.agent-task-handoff > strong,.agent-task-detail > .agent-task-checkpoint > strong,.agent-task-detail > .agent-detail-muted:not(:first-child),.agent-task-detail .agent-detail-disclosure > summary,.agent-task-breadcrumb,.agent-task-detail > .agent-detail-actions,.agent-current-task",
+    fields: [
+      "text",
+      "aria-label"
+    ],
+    entries: {
+      "No tasks need review": "暂无待审核的任务",
+      "#39:f9485a439b04b01d": "等待你审核的任务会显示在这里。",
+      "Awaiting owner checkpoint": "等待当前负责人保存检查点",
+      "#37:544a9648d4d4ae3c": "检查点已保存 · 等待新负责人接手",
+      "Handoff checkpoint": "交接检查点",
+      "#107:b0f3fd9079ee6684": "选择其他智能体后，会请当前负责人保存检查点。对方接受交接前，任务仍由当前负责人负责。",
+      "Updates (": "更新记录 (",
+      "Task path": "任务路径",
+      "Task dependencies": "任务依赖",
+      "Conversation task": "当前对话的任务"
+    }
+  },
+  {
+    selector: ".agent-activity-presence > div > strong + span,.agent-activity-detail > summary,.agent-processes-view > .agent-detail-link,.agent-activity-feed > .agent-detail-link,.agent-process-row summary,.agent-activity-diagnostics > .agent-detail-link",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "No active turn": "当前没有进行中的请求",
+      "Waiting for approval": "等待批准",
+      "Waiting for your input": "等待你提供信息",
+      "#35:ba68af328170f07d": "正在处理 · 最近没有活动更新",
+      Disconnected: "已断开连接",
+      Ready: "就绪",
+      Connecting: "正在连接",
+      Details: "详情",
+      "Activity details": "活动详情",
+      "Load more activity": "加载更多活动",
+      "#38:76c6732316cc6f40": "个其他任务正在运行 · 显示全部活动"
+    }
+  },
+  {
+    selector: ".agents-panel-empty,.agent-detail-header > .agent-conversation-avatar",
+    fields: [
+      "text",
+      "title",
+      "data-title-tip"
+    ],
+    entries: {
+      "Loading agents…": "正在加载智能体…",
+      "#35:c4d1400512b847f8": "双击查看最新结果"
     }
   }
 ];
@@ -14321,7 +15356,7 @@ var v1_setup_flow_default = [
       "#53:037bad3d6beeae7c": "当前安装环境未配置大语言模型服务商。",
       "#138:89fdbf94c68b0329": "此步骤只加载服务商的模型，不发送消息。这类智能体仅能使用 Unreal Canvas 工具，无法使用终端、文件和网络工具。",
       "#83:f0da022da370fbf9": "在“帮助 → 连接智能体”中为外部 MCP 客户端提供 Unreal Canvas 工具。",
-      "#65:e76153599ac279b2": "随时可以在对话中更改模型、权限和推理强度。",
+      "#65:e76153599ac279b2": "随时可以在对话中更改模型、权限和复核力度。",
       "#50:5d3ace1d52bfde6d": "可以随时在“设置 → 智能体”中更改或添加智能体。",
       "#279:1c63e1a2897142bb": "还会加载你的 Claude Code 用户设置、钩子、权限规则、插件、技能、命令和 CLAUDE.md，以及你为所有工程添加的 MCP 服务（--scope user）和插件提供的 MCP 服务。Claude Code 的文件和终端工具只能读取你的 Claude 目录，不能更改其中的内容。",
       "#110:7c6eb6384c07c37c": "使用你的完整 Codex 配置，包括设置、MCP 服务、插件、钩子、规则、记忆、AGENTS.md 和技能。",
@@ -15377,6 +16412,7 @@ var v1_details_default = [
 
 // src/dictionary.ts
 var dictionary = [
+  ...agent_work_default,
   ...v1_canvas_settings_default,
   ...v1_model_settings_default,
   ...v1_setup_flow_default,
@@ -15407,7 +16443,7 @@ var dictionary = [
 var manifest_default = {
   id: "unreal-canvas-zh-cn",
   name: "Unreal Canvas 简体中文",
-  version: "0.2.17",
+  version: "0.2.18",
   apiVersion: 1,
   namespaces: [
     "canvaszh"

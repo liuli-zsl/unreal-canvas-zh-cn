@@ -20,7 +20,7 @@ export function translateCardTypeLabel(english: string) {
   if (type) return type;
   const derived = /^([^(]+) \((.+)\)$/.exec(english);
   const parent = derived && cardTypes.get(derived[1]);
-  if (derived && parent) return parent + '（' + (cardSubtypes.get(derived[2]) ?? derived[2]) + '）';
+  if (derived && parent) return parent + '（' + (cardSubtypes.get(derived[2]) ?? translateMediaTypeLabel(derived[2]) ?? derived[2]) + '）';
 }
 
 function libraryCardTitle(card: Element, english: string) {

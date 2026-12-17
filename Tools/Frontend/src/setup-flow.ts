@@ -73,7 +73,7 @@ export function translateSetupFlow(el: Element, field: string, source: string) {
     if (outdated) return '需要更新 · 当前为 v' + outdated[1] + '，需要 ' + outdated[2] + ' 或更高版本';
   }
   if (el.matches('p.setup-text,.setup-step-detail')) {
-    const missing = /^(.+) is not installed or wasn't found on this computer\.$/.exec(source);
+    const missing = /^(.+) is not installed or (?:wasn't|was not) found on this computer\.$/.exec(source);
     if (missing) return '本机尚未安装或找不到 ' + missing[1] + '。';
     const install = /^Install (.+) or set its executable path under Advanced · local configuration\.$/.exec(source);
     if (install) return '请安装 ' + install[1] + '，或在“高级设置”的本地配置中指定可执行文件路径。';
@@ -83,6 +83,7 @@ export function translateSetupFlow(el: Element, field: string, source: string) {
     if (source.endsWith(' (') && acp.test(source.slice(0, -2))) return source.slice(0, -2) + '（';
     if (source === ") is not installed or wasn't found on PATH.") return '）尚未安装或无法在 PATH 中找到。';
     if (source === 'Install Gemini CLI (') return '请安装 Gemini CLI（';
+    if (source === 'Install the Cursor CLI (') return '请安装 Cursor CLI（';
     if (source === 'Install the OpenCode CLI (') return '请安装 OpenCode CLI（';
     if (source === 'Install the Antigravity CLI (') return '请安装 Antigravity CLI（';
     if (source === '), then sign in by running') return '），然后在终端中运行';

@@ -35,10 +35,22 @@ function translateModeSummary(source: string): string | undefined {
 
 // CustomSelect portals can have no accessible name (their trigger uses an external label).
 // Follow aria-controls instead of guessing from option text shared with other popups.
-function isSetupList(list: Element): boolean {
-  if (!list.id) return false;
+function setupListOwner(list: Element) {
+  if (!list.id) return;
   const triggers = list.ownerDocument.querySelectorAll('.agent-setup-body [role="combobox"][aria-controls]');
-  return Array.from(triggers).some(trigger => trigger.getAttribute('aria-controls') === list.id);
+  return Array.from(triggers).find(trigger => trigger.getAttribute('aria-controls') === list.id);
+}
+
+const reasoningLevels = new Map(Object.entries({
+  Default: '默认', None: '无', Minimal: '最低', Low: '低', Medium: '中', High: '高', 'Extra high': '极高', Max: '最高',
+}));
+function modelOption(control: Element, value: string) {
+  if (control.matches('.agent-model-setting-select:is([aria-label="Reasoning"],[aria-label="推理强度"])')) {
+    const preset = /^Default \((.+)\)$/.exec(value);
+    return preset ? '默认（' + (reasoningLevels.get(preset[1]) ?? preset[1]) + '）' : reasoningLevels.get(value);
+  }
+  if (control.matches('.agent-model-setting-select:is([aria-label="Agent environment"],[aria-label="智能体运行环境"])')
+    && value.startsWith('Local · ')) return '本地 · ' + value.slice(8);
 }
 
 // The picker uses its model-name span for a disabled status row when a provider
@@ -70,12 +82,24 @@ export function translateAgentSettings(element: Element, field: string, english:
     const hint = translateHint(english);
     if (hint && element.ownerDocument.querySelector(setupScope)) return hint;
   }
+  // The 1.1 settings tooltip splits each context name and CLI description.
+  if (field === 'text' && element.matches('[role="tooltip"][data-menu-layer] > div > :is(div,strong)')
+    && element.ownerDocument.querySelector('.settings-window-body')) {
+    if (english === 'context' && node === element.lastChild && element.matches('strong') && node.previousSibling) return '上下文';
+    if (node === element.firstChild && node.nextSibling && (english === 'Claude Code:' || english === 'Codex:')) return english.slice(0, -1) + '：';
+    if (node === element.lastChild && node.previousSibling) {
+      const hint = contexts.get(copyId(english));
+      if (hint) return hint;
+    }
+  }
+
+  if (field === 'text' || field === 'aria-label') {
+    const list = element.closest('[role="listbox"]');
+    const control = list ? setupListOwner(list) : element.closest('.agent-setup-body .agent-model-setting-select');
+    if (control) return modelOption(control, english) ?? label(english);
+  }
 
   if (!element.closest(setupScope)) {
-    if (label(english) !== undefined && (field === 'text' || field === 'aria-label')) {
-      const list = element.closest('[role="listbox"]');
-      if (list && isSetupList(list)) return label(english);
-    }
     return;
   }
 
@@ -122,7 +146,7 @@ export function translateAgentSettings(element: Element, field: string, english:
     }
     if (english.endsWith(' tools') && element.matches('.personality-tool-list')) {
       const group = groups.get(english.slice(0, -' tools'.length));
-      if (group) return group + '工具';
+      if (group) return group.endsWith('工具') ? group : group + '工具';
     }
   }
   // Only host UI chrome is eligible. Editors and model labels have their own

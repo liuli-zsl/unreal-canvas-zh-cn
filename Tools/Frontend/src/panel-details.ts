@@ -1,5 +1,5 @@
 import { copyId, copyKey } from './copy-id';
-import { renderedFiber } from './host-fiber';
+import { currentFiber } from './host-fiber';
 import { translateCardTypeLabel, translateMediaTypeLabel } from './media-details';
 import { nodeKindLabel } from './node-hover';
 const skillModes: Record<string, readonly [string, string]> = {
@@ -17,15 +17,7 @@ type InspectorFieldProps = {
 };
 
 function inspectorNodeField(element: Element, value: string) {
-  const mounted = renderedFiber<InspectorFieldProps>(element);
-  if (!mounted) return;
-  // Selection changes can reuse the DOM row. Read the branch whose host props
-  // were committed to this element, rather than the initially mounted branch.
-  const propKey = Object.keys(element).find(key => key.startsWith('__reactProps$'));
-  const live = propKey ? Object.getOwnPropertyDescriptor(element, propKey)?.value : undefined;
-  if (!live) return;
-  const visible = mounted.memoizedProps === live ? mounted :
-    mounted.alternate?.memoizedProps === live ? mounted.alternate : undefined;
+  const visible = currentFiber<InspectorFieldProps>(element);
   for (let owner = visible; owner; owner = owner.return) {
     const props = owner.memoizedProps;
     if (props?.fieldId !== owner.key) continue;
@@ -50,6 +42,23 @@ function skillStatus(english: string): string | undefined {
     case 'No active skills': return '没有启用的技能';
     case 'Loading skills': return '正在加载技能';
     case 'Skills could not be loaded': return '无法加载技能';
+  }
+}
+
+function skillSummary(value: string) {
+  const [status, policy] = value.split(' · ');
+  const label = skillStatus(status);
+  if (!label) return;
+  if (!policy) return '技能：' + label;
+  if (policy === 'Agent can suggest skills') return '技能：' + label + ' · 智能体可以建议技能';
+  if (policy === 'Agent can choose skills') return '技能：' + label + ' · 智能体可以选择技能';
+}
+
+function skillScope(value: string) {
+  const scope = /^(root canvas|subcanvas|graph) “(.+)”$/s.exec(value);
+  if (scope) {
+    const label = scope[1] === 'root canvas' ? '根画布' : scope[1] === 'subcanvas' ? '子画布' : '节点图';
+    return label + '“' + scope[2] + '”';
   }
 }
 
@@ -88,6 +97,34 @@ function closeAgentDialog(element: Element, field: string, english: string) {
 }
 
 export function translatePanelDetails(element: Element, field: string, english: string, node?: Node): string | null | undefined {
+  if (field === 'text' && element.matches('[role="tooltip"][data-menu-layer] > div > div > span')) {
+    if (english === 'Card type' && !element.previousElementSibling && element.nextElementSibling?.matches('span')) return '卡片类型';
+    const label = element.previousElementSibling?.textContent;
+    if (label === 'Card type' || label === '卡片类型') return translateCardTypeLabel(english);
+  }
+  if (field === 'text' && element.matches('[role="tooltip"][data-menu-layer] > div > div')) {
+    if (english.startsWith('Skills · ') && element.ownerDocument.querySelector('.mini-agent-chat-skills')) {
+      return skillSummary(english.slice(9));
+    }
+    if (copyId(english) === 'a8126c92b3f67d5d') return '选择本次对话使用的技能。星光图标表示智能体可以添加相关技能，你排除的技能仍会被跳过。';
+  }
+  if ((field === 'title' || field === 'data-title-tip') && element.matches('.merlin-skill-attach-add') && english.startsWith('Attach a skill to ')) {
+    const scope = skillScope(english.slice('Attach a skill to '.length));
+    if (scope) return '为' + scope + '挂接技能';
+  }
+  if (element.matches('.agent-nav-team-toggle') && (field === 'aria-label' || field === 'title' || field === 'data-title-tip')) {
+    if (english.startsWith('Expand team under ')) return '展开团队：' + english.slice(18);
+    if (english.startsWith('Collapse team under ')) return '收起团队：' + english.slice(20);
+  }
+  if (field === 'text' && element.matches('[role="tooltip"][data-menu-layer]') && english.endsWith(' · Double-click to show latest outputs')) {
+    const label = english.slice(0, -' · Double-click to show latest outputs'.length);
+    const buttons = element.ownerDocument.querySelectorAll('.agent-nav-identity button[aria-label]');
+    for (const button of buttons) {
+      const name = button.getAttribute('aria-label')?.replace(/^(?:Message |发消息给 )/, '');
+      if (name && label === name) return name + ' · 双击查看最新结果';
+      if (name && label.startsWith(name + ' · Following ')) return name + ' · 跟随 ' + label.slice(name.length + ' · Following '.length) + ' · 双击查看最新结果';
+    }
+  }
   if (english.startsWith('Close ') || element.matches('[data-confirm-body],[data-confirm-actions] > button')) {
     const translated = closeAgentDialog(element, field, english);
     if (translated) return translated;
@@ -147,13 +184,7 @@ export function translatePanelDetails(element: Element, field: string, english: 
     }
     if (element.matches('.merlin-skill-attach > .merlin-script-form-none')) {
       if (node === element.firstChild && english === 'No skills attached to') return '尚未挂接技能的位置：';
-      if (node === element.childNodes[1]) {
-        const scope = /^(root canvas|subcanvas|graph) “(.+)”$/s.exec(english);
-        if (scope) {
-          const label = scope[1] === 'root canvas' ? '根画布' : scope[1] === 'subcanvas' ? '子画布' : '节点图';
-          return label + '“' + scope[2] + '”';
-        }
-      }
+      if (node === element.childNodes[1]) return skillScope(english);
     }
     if (element.matches('.mini-agent-chat-compose [contenteditable="true"][role="textbox"] + [role="separator"] + div:not([contenteditable])') &&
         english.startsWith('Message ') && english.endsWith('…')) {
@@ -177,10 +208,6 @@ export function translatePanelDetails(element: Element, field: string, english: 
       return '正在与 ' + english.slice(13) + ' 协作';
     }
     if (english.startsWith('Reopen ') && element.matches('.agent-history-list > button')) return '重新打开 ' + english.slice(7);
-    if (element.matches('.agent-nav-team-toggle')) {
-      if (english.startsWith('Expand team under ')) return '展开团队：' + english.slice(18);
-      if (english.startsWith('Collapse team under ')) return '收起团队：' + english.slice(20);
-    }
     if (english.startsWith('Following ') && element.matches('.agent-message-switcher ul')) return '跟随 ' + english.slice(10);
     if (element.matches('.agent-mcp-servers li > button')) {
       if (english.startsWith('Signing in to ')) return '正在登录 ' + english.slice(14);
@@ -192,11 +219,7 @@ export function translatePanelDetails(element: Element, field: string, english: 
     if (element.matches('.agent-nav-identity button, .mini-agent-chat-compose [contenteditable="true"]') && english.startsWith('Message ')) return '发消息给 ' + english.slice(8);
     if (element.matches('.mini-agent-chat-compose [role="separator"]') && english.startsWith('Resize Message ')) return '调整给 ' + english.slice(15) + ' 的消息输入框大小';
     if (element.matches('.mini-agent-chat-skills') && english.startsWith('Skills: ')) {
-      const [status, policy] = english.slice(8).split(' · ');
-      const label = skillStatus(status);
-      if (label && !policy) return '技能：' + label;
-      if (label && policy === 'Agent can suggest skills') return '技能：' + label + ' · 智能体可以建议技能';
-      if (label && policy === 'Agent can choose skills') return '技能：' + label + ' · 智能体可以选择技能';
+      return skillSummary(english.slice(8));
     }
   }
   if (field === 'title' && element.matches('.agent-task-owner-input .agent-assignee-picker') && english.startsWith('Assign to: ')) {
