@@ -18,6 +18,7 @@ import { translateGeometryMenu } from './geometry-menu';
 import { translateNodeHover } from './node-hover';
 import { translatePanelDetails } from './panel-details';
 import { isAgentChatChrome, translateAgentChat } from './agent-chat';
+import { watchReviewReplies } from './agent-results';
 import { translateAgentWork } from './agent-work';
 import { feedbackScope, translateAgentFeedback } from './agent-feedback';
 import { translateAgentModelPlaceholder, translateAgentSettings } from './agent-settings';
@@ -45,6 +46,7 @@ const searchMessageEndZh = '”匹配的设置。要搜索其他分类，请先�
 
 export function localize(doc: Document, dictionary: Group[], readCanvas?: () => ReadonlyCanvasState) {
   const translateWorkspaceDetails = createWorkspaceTranslator(readCanvas);
+  const replies = watchReviewReplies(doc);
   const rules = new Map<string, Rule[]>();
   const helpLengths = new Set<number>();
   for (const group of dictionary) {
@@ -86,7 +88,8 @@ export function localize(doc: Document, dictionary: Group[], readCanvas?: () => 
       translated = toolboxScriptName;
     } else if (english && element.closest('.agent-chat-message')) {
       // A user's message can contain the same strings as any of the system controls.
-      if (isAgentChatChrome(element, field)) translated = translateAgentChat(element, field, english, node);
+      if (isAgentChatChrome(element, field)) translated = translateAgentChat(element, field, english, node, readCanvas);
+      else if (field === 'text') translated = replies.translate(element, node, english);
     } else if (english && element.closest(feedbackScope)) {
       // User-authored questions and options must never fall through to the general dictionary.
       translated = translateAgentFeedback(element, field, english, node);
@@ -96,7 +99,7 @@ export function localize(doc: Document, dictionary: Group[], readCanvas?: () => 
       if (translated === undefined) translated = translateV1Settings(element, field, english, node);
       if (translated === undefined) translated = translateSetupFlow(element, field, english);
       if (translated === undefined) translated = translateAgentSettings(element, field, english, node);
-      if (translated === undefined) translated = translateAgentChat(element, field, english, node);
+      if (translated === undefined) translated = translateAgentChat(element, field, english, node, readCanvas);
       if (translated === undefined) translated = translateAgentWork(element, field, english, node);
       if (translated === undefined) translated = translateEditorConnection(element, field, english, node);
       if (translated === undefined) translated = translateGeometryMenu(element, field, english);
@@ -211,7 +214,11 @@ export function localize(doc: Document, dictionary: Group[], readCanvas?: () => 
   });
   walk(doc.body ?? doc.documentElement, visit);
   observer.observe(doc.documentElement, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...attributes, ...scopeAttributes]});
-  return () => { observer.disconnect(); for (const node of originals.keys()) restore(node); };
+  return () => {
+    observer.disconnect();
+    replies.stop();
+    for (const node of originals.keys()) restore(node);
+  };
 }
 
 function isTabCloseAttribute(element: Element, field: string) {

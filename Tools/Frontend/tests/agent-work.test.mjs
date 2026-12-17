@@ -13,19 +13,24 @@ const compiled = await build({
 const { localize, dictionary } = await import('data:text/javascript;base64,' + Buffer.from(compiled.outputFiles[0].contents).toString('base64'));
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
-function fixture(t, html, prepare) {
+function fixture(t, html, prepare, readCanvas) {
   const { window } = new JSDOM(html);
   t.after(() => window.close());
   const doc = window.document;
   const find = selector => doc.querySelector(selector);
   prepare?.(find);
   const original = doc.body.innerHTML;
-  const stop = localize(doc, dictionary);
+  const stop = localize(doc, dictionary, readCanvas);
   const restore = () => {
     stop();
     assert.equal(doc.body.innerHTML, original);
   };
   return { find, restore, stop };
+}
+
+function mounted(el, props) {
+  const live = el.__reactProps$qa = {};
+  el.__reactFiber$qa = {memoizedProps: {}, alternate: {memoizedProps: live, return: {memoizedProps: props}}};
 }
 
 test('model reasoning uses its own portal and leaves the raw value, model names and external tools intact', async t => {
@@ -132,6 +137,172 @@ test('review buttons translate while questions, candidate titles and answers kee
   assert.equal(find('.agent-check-in').getAttribute('aria-label'), '查看智能体“Send”的状态');
   assert.equal(find('.agent-check-in textarea').getAttribute('aria-label'), '发消息给 Send');
   assert.equal(find('footer').textContent, '消息');
+  restore();
+});
+
+const partial = 'Some results available · quality not verified';
+const translatedPartial = '部分结果可用 · 质量尚未验证';
+
+function reviewForm() {
+  const components = [
+    {kind:'choice', label:'Your reaction', optional:true, multiple:false, options:[
+      {label:'Approve',decision:'approved'}, {label:'Disapprove',decision:'rejected'}]},
+    {kind:'scale', label:'Rating', optional:true, style:'stars', options:['1','2','3','4','5'].map(label => ({label}))},
+  ];
+  const defaults = {purpose:'review', optional:true, components, question:partial};
+  const form = id => `<form class="agent-feedback-form" id="${id}" aria-label="${partial}"><h3>${partial}</h3>
+    <fieldset><legend>Your reaction</legend><div class="agent-feedback-options">
+      <label><input type="radio" name="decision" value="approved"><span>Approve</span></label>
+      <label><input type="radio" name="decision" value="rejected"><span>Disapprove</span></label></div></fieldset>
+    <fieldset><legend>Rating</legend><div class="agent-feedback-options" role="group" aria-label="Rating">
+      ${[1,2,3,4,5].map(i => `<button type="button" aria-label="${i}" title="${i}" aria-pressed="${i === 5}">${i}</button>`).join('')}</div></fieldset>
+    <label>In your own words<textarea>Approve</textarea></label></form>`;
+  return {form,defaults,components};
+}
+
+test('optional review defaults require the host decisions and scale; only completion owns the question', t => {
+  const {form,defaults,components} = reviewForm();
+  const {find,restore} = fixture(t, ['auto','review','custom','unknown'].map(form).join(''), find => {
+    mounted(find('#auto'), {request:{...defaults,source:'completion'}});
+    mounted(find('#review'), {request:defaults});
+    mounted(find('#custom'), {request:{...defaults,components:[
+      {...components[0],options:[{label:'Approve'},{label:'Disapprove'}]},components[1]]}});
+  });
+  for (const id of ['auto','review','custom','unknown']) {
+    const el = find('#' + id);
+    const builtIn = id === 'auto' || id === 'review';
+    assert.equal(el.getAttribute('aria-label'), id === 'auto' ? translatedPartial : partial);
+    assert.equal(el.querySelector('h3').textContent, id === 'auto' ? translatedPartial : partial);
+    assert.deepEqual([...el.querySelectorAll('legend,label span')].map(n => n.textContent),
+      builtIn ? ['你的评价','认可','不认可','评分'] : ['Your reaction','Approve','Disapprove','Rating']);
+    assert.equal(el.querySelector('[role=group]').getAttribute('aria-label'), builtIn ? '评分' : 'Rating');
+    const star = el.querySelector('button[aria-pressed=true]');
+    assert.equal(star.title, builtIn ? '评为 5 星' : '5');
+    assert.equal(star.getAttribute('aria-label'), star.title);
+    assert.equal(star.getAttribute('aria-pressed'), 'true');
+    assert.equal(star.textContent, '5');
+    assert.equal(el.querySelector('input').value, 'approved');
+    assert.equal(el.querySelector('textarea').value, 'Approve');
+  }
+  restore();
+});
+
+test('a submitted review translates only verified trailing labels without changing the message or earlier identical lines', async t => {
+  const {form,defaults} = reviewForm();
+  const chat = {id:'a', session:{events:[]}};
+  const {find,stop} = fixture(t, form('auto') + `<div class="agent-chat-message" data-role="user">
+    <div class="agent-chat-message-bubble"><div class="merlin-chat-md"></div></div></div>`,
+    find => mounted(find('form'), {chat,request:{...defaults,source:'completion'}}));
+  const doc = find('form').ownerDocument;
+  const note = 'Your reaction: Approve\nRating: 5';
+  const event = {role:'user', text:note + '\n' + note};
+  find('textarea').value = note;
+  find('input').checked = true;
+  find('form').dispatchEvent(new doc.defaultView.Event('submit', {bubbles:true}));
+  chat.session.events.push(event);
+  const p = doc.createElement('p');
+  mounted(p, {event,chat});
+  for (const line of event.text.split('\n')) {
+    if (p.childNodes.length) p.append(doc.createElement('br'), '\n');
+    p.append(line);
+  }
+  find('.merlin-chat-md').append(p);
+  await tick();
+  assert.equal(p.textContent, note + '\n你的评价：认可\n评分：5 星');
+  assert.equal(event.text, note + '\n' + note);
+  assert.equal(find('textarea').value, note);
+  const other = p.cloneNode();
+  other.innerHTML = 'Your reaction: Approve<br>\nRating: 5';
+  mounted(other, {event:{role:'user', text:note},chat});
+  p.replaceWith(other);
+  await tick();
+  assert.equal(other.textContent, note);
+  assert.equal(p.textContent, event.text);
+  stop();
+});
+
+test('completion states update with the live request and stay scoped to the right chat and card', async t => {
+  const feedback = {source:'completion', question:partial};
+  const chat = {pendingPresentation:{feedback}};
+  const {find,stop} = fixture(t, `<div class="agent-chat-status"><div class="agent-status"><span class="agent-status-text">${partial}</span></div></div>
+    <div class="agent-review-message" data-agent-preview-trigger="a"><div class="agent-chat-message">
+      <div class="agent-review-context">${partial}</div></div></div>
+    <button class="node-agent-head" data-agent-preview-trigger="a" aria-describedby="tip" aria-label="Review · Ready to look at"></button><span id="tip" hidden></span>
+    <button class="node-agent-head" data-agent-preview-trigger="b" aria-describedby="other" aria-label="Review · Ready to look at"></button><span id="other" hidden></span>
+    <div class="agent-chat-message" data-role="user"><p>${partial}</p></div>`, find => {
+    mounted(find('.agent-status-text'), {chat});
+    mounted(find('.agent-review-message'), {chat});
+    mounted(find('.agent-review-context'), {message:{request:{feedback}}});
+    for (const id of ['#tip','#other']) find(id).append('Review', ' ', 'Review when ready: ' + partial);
+  });
+  assert.equal(find('.agent-review-context').textContent, translatedPartial);
+  assert.equal(find('#tip').textContent, 'Review 请你评审：' + translatedPartial);
+  assert.equal(find('#other').textContent, 'Review 请你评审：' + partial);
+  assert.equal(find('p').textContent, partial);
+  const status = find('.agent-status-text');
+  assert.equal(status.textContent, translatedPartial);
+  for (const [original, zh] of [
+    ['Results available · checking','结果可用 · 正在检查'],
+    ['Some results available · checks failed','部分结果可用 · 检查未通过'],
+    ['Results available · work in progress','结果可用 · 仍在处理'],
+    ['Some results available','部分结果可用'], ['Results ready','结果已就绪'],
+  ]) {
+    status.textContent = feedback.question = original;
+    await tick();
+    assert.equal(status.textContent, zh);
+  }
+  delete feedback.source;
+  status.textContent = feedback.question = partial;
+  await tick();
+  assert.equal(status.textContent, partial);
+  stop();
+  assert.equal(find('#tip').textContent, 'Review Review when ready: ' + partial);
+  assert.equal(find('.agent-review-context').textContent, partial);
+});
+
+test('only the exact standalone late-result event is treated as an assistant notice', t => {
+  const late = "This result finished after the agent's check of the request ended, so it has not been checked. Send a message if you want the agent to check it.";
+  const row = (id, role, body) => `<div class="agent-chat-message" data-role="${role}" id="${id}">
+    <div class="agent-chat-message-bubble"><div class="merlin-chat-md"><p>${body}</p></div></div></div>`;
+  const {find,restore} = fixture(t, row('notice','assistant',late) + row('user','user',late) +
+    row('quote','assistant','<em>' + late + '</em>') + row('unverified','assistant',late) +
+    row('other','assistant',late + ' Done.'), find => {
+    for (const id of ['notice','quote','other','user']) mounted(find('#' + id + ' p'), {event:{role:'assistant',text:late}});
+  });
+  assert.match(find('#notice p').textContent, /^这个结果在智能体结束检查后才生成/);
+  for (const id of ['user','quote','unverified']) assert.equal(find('#' + id + ' p').textContent, late);
+  assert.equal(find('#other p').textContent, late + ' Done.');
+  restore();
+});
+
+test('gallery versions and preview tooltips need the matching canvas, result, name and version', t => {
+  const name = 'Review · Version 1';
+  const label = name + ' · Version 2';
+  const expected = name + ' · 版本 2';
+  const node = {id:'n', name, versions:[{id:'old'}, {id:'new'}]};
+  const result = {canvasId:'canvas',nodeId:'n',versionId:'new'};
+  const {find,restore} = fixture(t, `<div class="agent-chat-message">
+    <div class="generation-shelf-results"><span><button class="generation-shelf-result" aria-label="Show ${label} on canvas">
+      <span class="generation-shelf-result-name" id="match">${label}</span>
+      <span class="generation-shelf-result-name" id="pending">${label}</span>
+      <span class="generation-shelf-result-name" id="stale">${label}</span>
+      <span class="generation-shelf-result-name" id="own">${name}</span>
+      <span class="generation-shelf-result-status">Generating…</span>
+    </button></span></div></div>
+    <div role="tooltip" data-menu-layer><div class="thumbnail-tooltip-body">
+      <div class="thumbnail-tooltip-media"><img alt="${label}"></div>
+      <div><div id="tip">${label}</div><div id="action">Click to review</div></div></div></div>`, find => {
+    for (const selector of ['button','#match','#own','img','#tip','#action']) mounted(find(selector), {result,review:{label:'Review'}});
+    mounted(find('#stale'), {result:{...result,versionId:'old'}});
+    mounted(find('#pending'), {result:{...result,versionId:undefined,pendingVersionIds:['old']}});
+  }, () => ({canvases:{canvas:{nodes:[node]}}}));
+  assert.equal(find('button').getAttribute('aria-label'), '在画布上显示“' + expected + '”');
+  for (const selector of ['#match','#pending','#tip']) assert.equal(find(selector).textContent, expected);
+  assert.equal(find('#stale').textContent, label);
+  assert.equal(find('#own').textContent, name);
+  assert.equal(find('.generation-shelf-result-status').textContent, '正在生成…');
+  assert.equal(find('img').alt, expected);
+  assert.equal(find('#action').textContent, '单击评审');
   restore();
 });
 

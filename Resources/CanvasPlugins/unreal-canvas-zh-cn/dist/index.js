@@ -5595,6 +5595,155 @@ function translatePanelDetails(element, field, english, node) {
   if (field === "title" && english.startsWith("Following ") && element.matches(".agent-history-list > button")) return "跟随 " + english.slice(10);
 }
 
+// src/agent-results.ts
+var checks = /* @__PURE__ */ new Map([
+  ["checks failed", "检查未通过"],
+  ["checking", "正在检查"],
+  ["work in progress", "仍在处理"],
+  ["quality not verified", "质量尚未验证"]
+]);
+function resultSummary(text) {
+  if (text === "Results ready") return "结果已就绪";
+  const match = /^(Some results available|Results available)(?: · (.+))?$/.exec(text);
+  if (!match) return;
+  const result = match[1] === "Some results available" ? "部分结果可用" : "结果可用";
+  if (!match[2]) return result;
+  const check = checks.get(match[2]);
+  if (check) return result + " · " + check;
+}
+function isCompletion(request, text) {
+  return request?.source === "completion" && request.question === text;
+}
+function completionStatus(el, text) {
+  const translation = resultSummary(text);
+  if (!translation) return;
+  for (let owner = currentFiber(el); owner; owner = owner.return) {
+    const props = owner.memoizedProps;
+    const review = props?.message?.request ?? props?.chat?.pendingPresentation;
+    if (review) return isCompletion(review.feedback, text) ? translation : void 0;
+  }
+}
+function cardCompletionStatus(button, text) {
+  const id = button.getAttribute("data-agent-preview-trigger");
+  if (!id || !resultSummary(text)) return;
+  for (const el of button.ownerDocument.querySelectorAll(".agent-review-message[data-agent-preview-trigger],.agent-shelf-head[data-agent-preview-trigger]")) {
+    if (el.getAttribute("data-agent-preview-trigger") === id) {
+      const status = completionStatus(el, text);
+      if (status) return status;
+    }
+  }
+}
+function defaultReview(request) {
+  if (request.purpose !== "review" || !request.optional || request.components?.length !== 2) return false;
+  const [choice, scale] = request.components;
+  return choice.kind === "choice" && choice.optional && !choice.multiple && choice.label === "Your reaction" && choice.options?.length === 2 && choice.options[0].label === "Approve" && choice.options[0].decision === "approved" && choice.options[1].label === "Disapprove" && choice.options[1].decision === "rejected" && scale.kind === "scale" && scale.optional && scale.style === "stars" && scale.label === "Rating" && scale.options?.length === 5 && scale.options.every((option, i) => option.label === String(i + 1));
+}
+function formRequest(form) {
+  for (let owner = currentFiber(form); owner; owner = owner.return) {
+    if (owner.memoizedProps?.request) return owner.memoizedProps.request;
+  }
+}
+function submittedReview(form) {
+  const request = formRequest(form);
+  if (!request || !defaultReview(request)) return;
+  const lines = [];
+  const choice = [...form.querySelectorAll('.agent-feedback-options input[type="radio"]')].findIndex((el) => el.matches(":checked"));
+  if (choice === 0) lines.push(["Your reaction: Approve", "你的评价：认可"]);
+  if (choice === 1) lines.push(["Your reaction: Disapprove", "你的评价：不认可"]);
+  const stars = [...form.querySelectorAll(".agent-feedback-options button")].findIndex((el) => el.getAttribute("aria-pressed") === "true") + 1;
+  if (stars) lines.push(["Rating: " + stars, "评分：" + stars + " 星"]);
+  if (!lines.length) return;
+  for (let owner = currentFiber(form); owner; owner = owner.return) {
+    const chat = owner.memoizedProps?.chat;
+    if (chat?.id && chat.session?.events) {
+      return { chatId: chat.id, index: chat.session.events.length, lines, expires: Date.now() + 5e3 };
+    }
+  }
+}
+function watchReviewReplies(doc) {
+  const confirmed = /* @__PURE__ */ new WeakMap();
+  let pending;
+  function onSubmit(e) {
+    const form = e.target;
+    if (form instanceof doc.defaultView.HTMLFormElement && form.matches(".agent-feedback-form")) pending = submittedReview(form);
+  }
+  doc.addEventListener("submit", onSubmit, true);
+  function translate(el, node, text) {
+    if (!/^(Your reaction: (?:Approve|Disapprove)|Rating: [1-5])$/.test(text) || !el.matches('.agent-chat-message[data-role="user"] > .agent-chat-message-bubble > .merlin-chat-md > p:last-child')) return;
+    let event;
+    for (let owner = currentFiber(el); owner; owner = owner.return) {
+      event ?? (event = owner.memoizedProps?.event);
+      if (event?.role !== "user" || !event.text) continue;
+      let lines = confirmed.get(event);
+      if (!lines) {
+        if (!pending || Date.now() > pending.expires) return;
+        const chat = owner.memoizedProps?.chat;
+        if (chat?.id !== pending.chatId || chat.session?.events[pending.index] !== event) continue;
+        lines = pending.lines;
+        pending = void 0;
+        const suffix = lines.map((line2) => line2[0]).join("\n");
+        if (event.text !== suffix && !event.text.endsWith("\n" + suffix)) return;
+        confirmed.set(event, lines);
+      }
+      const lastBreak = el.lastElementChild;
+      const beforeRating = lines.length === 2 && lastBreak?.tagName === "BR" && node.nextSibling === lastBreak;
+      const line = node === el.lastChild ? lines[lines.length - 1] : beforeRating ? lines[0] : void 0;
+      if (line?.[0] === text) return line[1];
+      return;
+    }
+  }
+  return { translate, stop: () => doc.removeEventListener("submit", onSubmit, true) };
+}
+function resultFeedback(el, field, text) {
+  const form = el.closest(".agent-feedback-form");
+  if (!form) return;
+  if (field === "aria-label" && el === form || field === "text" && el.matches(".agent-feedback-form > h3")) {
+    if (isCompletion(formRequest(form), text)) return resultSummary(text);
+    return;
+  }
+  if (!el.closest("fieldset") || !/^(Your reaction|Approve|Disapprove|Rating|[1-5])$/.test(text)) return;
+  const request = formRequest(form);
+  if (!request || !defaultReview(request)) return;
+  if (field === "text" && el.matches("fieldset > legend")) {
+    if (text === "Your reaction") return "你的评价";
+    if (text === "Rating") return "评分";
+  }
+  if (field === "text" && el.matches('.agent-feedback-options > label > input[type="radio"] + span')) {
+    if (text === "Approve") return "认可";
+    if (text === "Disapprove") return "不认可";
+  }
+  if (field === "aria-label" && el.matches('.agent-feedback-options[role="group"]') && text === "Rating") return "评分";
+  if ((field === "aria-label" || field === "title" || field === "data-title-tip") && el.matches('.agent-feedback-options[role="group"] > button[aria-pressed]') && /^[1-5]$/.test(text)) {
+    return "评为 " + text + " 星";
+  }
+}
+function galleryOwner(el) {
+  for (let owner = currentFiber(el); owner; owner = owner.return) {
+    if (owner.memoizedProps?.result?.nodeId) return owner.memoizedProps;
+  }
+}
+function resultVersion(el, text, readCanvas) {
+  const suffix = / · Version ([1-9]\d*)$/.exec(text);
+  if (!suffix || !readCanvas) return;
+  const result = galleryOwner(el)?.result;
+  if (!result || !result.versionId && !result.pendingVersionIds) return;
+  const node = readCanvas().canvases[result.canvasId]?.nodes.find((n) => n.id === result.nodeId);
+  const version = node?.versions?.[Number(suffix[1]) - 1];
+  if (!version || node?.name !== text.slice(0, suffix.index)) return;
+  if (result.versionId ? version.id !== result.versionId : result.pendingVersionIds?.includes(version.id)) return;
+  return node.name + " · 版本 " + suffix[1];
+}
+function resultTooltip(el, field, text, readCanvas) {
+  if (!el.closest('[role="tooltip"][data-menu-layer] .thumbnail-tooltip-body')) return;
+  if (field === "text" && el.matches(".thumbnail-tooltip-body > div:last-child > div:first-child") || field === "alt" && el.matches(".thumbnail-tooltip-media > img")) return resultVersion(el, text, readCanvas);
+  if (field === "text" && el.matches(".thumbnail-tooltip-body > div:last-child > div:last-child")) {
+    const owner = galleryOwner(el);
+    if (!owner) return;
+    if (owner.review?.label && text === "Click to review") return "单击评审";
+    if (!owner.review?.label && text === "Click to show on canvas") return "单击在画布上显示";
+  }
+}
+
 // src/agent-chat.ts
 var statusText = new Map(Object.entries({
   "Ready": "就绪",
@@ -5628,7 +5777,11 @@ var statusText = new Map(Object.entries({
   "Unread message": "有未读消息",
   "Failed": "失败",
   "Interrupted": "已中断",
-  "Persistence error": "保存失败"
+  "Persistence error": "保存失败",
+  "Task paused · ready to resume": "任务已暂停 · 可继续",
+  "Task stopped · ready to resume": "任务已停止 · 可继续",
+  "Task interrupted · ready to resume": "任务已中断 · 可继续",
+  "Task failed · ready to resume": "任务失败 · 可继续"
 }));
 function agentState(text) {
   const base = text.replace(/(?:…|\.\.\.)$/, "");
@@ -5637,10 +5790,10 @@ function agentState(text) {
   if (base.startsWith("Waiting for approval: ")) return "等待批准：" + text.slice("Waiting for approval: ".length);
   if (base.startsWith("Working: ")) return "正在处理：" + text.slice(9);
 }
-function teamState(text) {
+function teamState(el, text) {
   const parts = /^(.*?)(?: · (\d+) planned tasks?)?(?: · (\d+) pending handoffs?)?$/s.exec(text);
   if (!parts) return;
-  const state = agentState(parts[1]);
+  const state = agentState(parts[1]) ?? completionStatus(el, parts[1]);
   if (state || parts[2] || parts[3]) return [
     state ?? parts[1],
     parts[2] && parts[2] + " 项计划任务",
@@ -5661,7 +5814,11 @@ function shelfTooltip(el, text) {
     return;
   }
   const [state, ...request] = text.split("\n");
-  const translated = teamState(state);
+  const translated = teamState(el, state);
+  if (request.length === 1 && request[0].startsWith("Optional feedback: ")) {
+    const result = completionStatus(el, request[0].slice("Optional feedback: ".length));
+    if (result) return (translated ?? state) + "\n可选反馈：" + result;
+  }
   if (translated) return [translated, ...request].join("\n");
 }
 function shelfDescription(el, text) {
@@ -5671,7 +5828,11 @@ function shelfDescription(el, text) {
     if (!name || !summary) continue;
     const lead = parent?.agentName ?? parent?.title;
     const prefix = name + ". " + summary + (lead ? ". Subagent of " + lead : "");
-    if (text === prefix || text.startsWith(prefix + ". ")) return name + "。" + (teamState(summary) ?? summary) + (lead ? "。" + lead + " 的子智能体" : "") + text.slice(prefix.length);
+    if (text === prefix || text.startsWith(prefix + ". ")) {
+      const tail = text.slice(prefix.length);
+      const result = tail.startsWith(". Optional feedback: ") && completionStatus(el, tail.slice(". Optional feedback: ".length));
+      return name + "。" + (teamState(el, summary) ?? summary) + (lead ? "。" + lead + " 的子智能体" : "") + (result ? "。可选反馈：" + result : tail);
+    }
     return;
   }
 }
@@ -5711,6 +5872,11 @@ var requestButton = ".node-agent-head[data-agent-preview-trigger]";
 var requestDescription = requestButton + " + span[hidden][id]";
 var requestLabel = requestButton + " > .node-agent-request-label";
 var reviewAlert = '.agent-review-message .agent-chat-message p[role="alert"]';
+var reviewSummary = ".agent-review-message .agent-chat-message .agent-review-context";
+var resultName = ".generation-shelf-results button.generation-shelf-result > .generation-shelf-result-name";
+var resultState = ".generation-shelf-results button.generation-shelf-result > .generation-shelf-result-status";
+var assistantNotice = '.agent-chat-message[data-role="assistant"] > .agent-chat-message-bubble > .merlin-chat-md > p:only-child';
+var chatTextControls = [reviewAlert, reviewSummary, resultName, resultState, assistantNotice].join(",");
 function cardRequest(text, description) {
   const match = /^(Saved for later · )?(Needs your input|Review when ready): (.+)$/s.exec(text);
   if (!match) return;
@@ -5720,25 +5886,31 @@ function cardRequest(text, description) {
   const status = button.getAttribute("aria-label")?.slice(name.length + 3);
   const expected = match[1] ? "Saved for later" : match[2] === "Needs your input" ? "Feedback requested" : "Ready to look at";
   if (status !== expected && status !== nodeRequest.get(expected)) return;
-  return (match[1] ? "稍后处理 · " : "") + (match[2] === "Needs your input" ? "需要你回复：" : "请你评审：") + match[3];
+  const summary = match[2] === "Review when ready" ? cardCompletionStatus(button, match[3]) : void 0;
+  return (match[1] ? "稍后处理 · " : "") + (match[2] === "Needs your input" ? "需要你回复：" : "请你评审：") + (summary ?? match[3]);
 }
 function isAgentChatChrome(element, field) {
   if (field === "aria-label" && element.matches('.generation-shelf-results[role="group"]')) return true;
-  if (field === "text" && element.matches(reviewAlert)) return true;
+  if (field === "text" && element.matches(chatTextControls)) return true;
   if (element.matches(resultAction)) return field !== "text" || element.matches("button.agent-review-link");
   if (field === "aria-label") return element.matches(userContext);
   if (field === "title") return element.matches(restoreButton);
   return field === "text" && element.matches(userAuthor + "," + restoreButton);
 }
-function translateAgentChat(element, field, english, node) {
+function translateAgentChat(element, field, english, node, readCanvas) {
   const classes = element.classList;
+  if (english === "Click to review" || english === "Click to show on canvas" || english.includes(" · Version ")) {
+    const tip = resultTooltip(element, field, english, readCanvas);
+    if (tip) return tip;
+  }
   if (field === "aria-label" && classes.contains("generation-shelf-results") && english === "Agent results") return "智能体结果";
   if (element.matches(resultAction)) {
     if (field === "text" && english === "View request ↗") return "查看请求 ↗";
     if (field === "aria-label" || field === "title" || field === "data-title-tip") {
       if (english === "Open reviewed work in Unreal") return "在虚幻编辑器中打开待评审作品";
       const show = /^Show (.+) on canvas$/s.exec(english);
-      if (show) return "在画布上显示“" + show[1] + "”";
+      if (show) return "在画布上显示“" + (resultVersion(element, show[1], readCanvas) ?? show[1]) + "”";
+      if (english === "Result unavailable" && element.matches("button:disabled")) return "结果不可用";
       const review = /^Review (.+) request$/s.exec(english);
       if (review) return "查看“" + review[1] + "”的请求";
     }
@@ -5772,8 +5944,24 @@ function translateAgentChat(element, field, english, node) {
     if (request) return prefix + request;
   }
   if (field === "text") {
+    if (classes.contains("agent-review-context") && element.matches(reviewSummary)) return completionStatus(element, english);
+    if (classes.contains("generation-shelf-result-name") && element.matches(resultName)) {
+      if (english === "Result unavailable" && element.parentElement?.matches("button:disabled")) return "结果不可用";
+      return resultVersion(element, english, readCanvas);
+    }
+    if (english === "Generating…" && element.matches(resultState)) return "正在生成…";
+    if (english.length === 144 && element.matches(assistantNotice) && node === element.firstChild && node === element.lastChild && copyId(english) === "eb963f54a856477c") {
+      for (let owner = currentFiber(element); owner; owner = owner.return) {
+        const event = owner.memoizedProps?.event;
+        if (!event) continue;
+        if (event.role === "assistant" && event.text === english && Object.keys(event).length === 2) {
+          return "这个结果在智能体结束检查后才生成，尚未经过检查。你可以发消息让智能体检查这个结果。";
+        }
+        return;
+      }
+    }
     if (classes.contains("agent-status-text") && element.matches(".agent-chat-status > .agent-status > span") || element.matches(".agent-shelf-person-copy > small,.agent-activity-presence > div > strong + span,.generation-shelf-menu-option:has(.shelf-collaborator-avatar) .ue-menu-detail")) {
-      return element.matches(".agent-shelf-person-copy > small") ? teamState(english) : agentState(english);
+      return element.matches(".agent-shelf-person-copy > small") ? teamState(element, english) : agentState(english) ?? completionStatus(element, english);
     }
     if (classes.contains("agent-shelf-description")) return shelfDescription(element, english);
     if (element.matches(".agent-shelf-tooltip > div > div")) return shelfTooltip(element, english);
@@ -6254,6 +6442,8 @@ function receipt(text) {
   if (partial) return "回复已发送。仍可在这里回答其余 " + partial[1] + " 项。";
 }
 function translateAgentFeedback(el, field, text, node) {
+  const result = resultFeedback(el, field, text);
+  if (result) return result;
   const first = node === el.firstChild;
   const last = node === el.lastChild;
   if (el.matches(controls)) {
@@ -7454,6 +7644,7 @@ var searchMessageStartZh = "当前分类没有与“";
 var searchMessageEndZh = "”匹配的设置。要搜索其他分类，请先在左侧选择。";
 function localize(doc, dictionary2, readCanvas) {
   const translateWorkspaceDetails = createWorkspaceTranslator(readCanvas);
+  const replies = watchReviewReplies(doc);
   const rules = /* @__PURE__ */ new Map();
   const helpLengths2 = /* @__PURE__ */ new Set();
   for (const group of dictionary2) {
@@ -7490,7 +7681,8 @@ function localize(doc, dictionary2, readCanvas) {
     if (toolboxScriptName) {
       translated = toolboxScriptName;
     } else if (english && element.closest(".agent-chat-message")) {
-      if (isAgentChatChrome(element, field)) translated = translateAgentChat(element, field, english, node);
+      if (isAgentChatChrome(element, field)) translated = translateAgentChat(element, field, english, node, readCanvas);
+      else if (field === "text") translated = replies.translate(element, node, english);
     } else if (english && element.closest(feedbackScope)) {
       translated = translateAgentFeedback(element, field, english, node);
     } else if (english && (candidates || splitMessage || english === "(" || /[A-Za-z]/.test(english))) {
@@ -7499,7 +7691,7 @@ function localize(doc, dictionary2, readCanvas) {
       if (translated === void 0) translated = translateV1Settings(element, field, english, node);
       if (translated === void 0) translated = translateSetupFlow(element, field, english);
       if (translated === void 0) translated = translateAgentSettings(element, field, english, node);
-      if (translated === void 0) translated = translateAgentChat(element, field, english, node);
+      if (translated === void 0) translated = translateAgentChat(element, field, english, node, readCanvas);
       if (translated === void 0) translated = translateAgentWork(element, field, english, node);
       if (translated === void 0) translated = translateEditorConnection(element, field, english, node);
       if (translated === void 0) translated = translateGeometryMenu(element, field, english);
@@ -7602,6 +7794,7 @@ function localize(doc, dictionary2, readCanvas) {
   observer.observe(doc.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...attributes, ...scopeAttributes] });
   return () => {
     observer.disconnect();
+    replies.stop();
     for (const node of originals.keys()) restore(node);
   };
 }
@@ -16443,7 +16636,7 @@ var dictionary = [
 var manifest_default = {
   id: "unreal-canvas-zh-cn",
   name: "Unreal Canvas 简体中文",
-  version: "0.2.18",
+  version: "0.2.19",
   apiVersion: 1,
   namespaces: [
     "canvaszh"

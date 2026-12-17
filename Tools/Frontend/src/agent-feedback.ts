@@ -1,4 +1,5 @@
 import { copyKey } from './copy-id';
+import { resultFeedback } from './agent-results';
 import feedback from './locales/agent-feedback.json';
 
 const actions = new Map(Object.entries(feedback.actions));
@@ -32,6 +33,8 @@ function receipt(text: string) {
 }
 
 export function translateAgentFeedback(el: Element, field: string, text: string, node: Node) {
+  const result = resultFeedback(el, field, text);
+  if (result) return result;
   const first = node === el.firstChild;
   const last = node === el.lastChild;
   if (el.matches(controls)) {

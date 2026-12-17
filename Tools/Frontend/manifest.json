@@ -1,7 +1,7 @@
 {
   "id": "unreal-canvas-zh-cn",
   "name": "Unreal Canvas 简体中文",
-  "version": "0.2.18",
+  "version": "0.2.19",
   "apiVersion": 1,
   "namespaces": [
     "canvaszh"

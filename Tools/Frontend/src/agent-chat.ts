@@ -1,5 +1,8 @@
+import type { ReadonlyCanvasState } from '@merlin/plugin-api';
+import { cardCompletionStatus, completionStatus, resultTooltip, resultVersion } from './agent-results';
 import { copyId } from './copy-id';
 import { currentFiber } from './host-fiber';
+
 const statusText = new Map(Object.entries({
   'Ready': '就绪',
   'Closed · work retained': '已关闭 · 工作内容已保留',
@@ -33,6 +36,10 @@ const statusText = new Map(Object.entries({
   'Failed': '失败',
   'Interrupted': '已中断',
   'Persistence error': '保存失败',
+  'Task paused · ready to resume': '任务已暂停 · 可继续',
+  'Task stopped · ready to resume': '任务已停止 · 可继续',
+  'Task interrupted · ready to resume': '任务已中断 · 可继续',
+  'Task failed · ready to resume': '任务失败 · 可继续',
 }));
 
 function agentState(text: string) {
@@ -43,10 +50,10 @@ function agentState(text: string) {
   if (base.startsWith('Working: ')) return '正在处理：' + text.slice(9);
 }
 
-function teamState(text: string) {
+function teamState(el: Element, text: string) {
   const parts = /^(.*?)(?: · (\d+) planned tasks?)?(?: · (\d+) pending handoffs?)?$/s.exec(text);
   if (!parts) return;
-  const state = agentState(parts[1]);
+  const state = agentState(parts[1]) ?? completionStatus(el, parts[1]);
   if (state || parts[2] || parts[3]) return [state ?? parts[1], parts[2] && parts[2] + ' 项计划任务',
     parts[3] && parts[3] + ' 项待交接'].filter(Boolean).join(' · ');
 }
@@ -64,7 +71,11 @@ function shelfTooltip(el: Element, text: string) {
     return;
   }
   const [state, ...request] = text.split('\n');
-  const translated = teamState(state);
+  const translated = teamState(el, state);
+  if (request.length === 1 && request[0].startsWith('Optional feedback: ')) {
+    const result = completionStatus(el, request[0].slice('Optional feedback: '.length));
+    if (result) return (translated ?? state) + '\n可选反馈：' + result;
+  }
   if (translated) return [translated, ...request].join('\n');
 }
 
@@ -79,8 +90,12 @@ function shelfDescription(el: Element, text: string) {
     if (!name || !summary) continue;
     const lead = parent?.agentName ?? parent?.title;
     const prefix = name + '. ' + summary + (lead ? '. Subagent of ' + lead : '');
-    if (text === prefix || text.startsWith(prefix + '. ')) return name + '。' + (teamState(summary) ?? summary) +
-      (lead ? '。' + lead + ' 的子智能体' : '') + text.slice(prefix.length);
+    if (text === prefix || text.startsWith(prefix + '. ')) {
+      const tail = text.slice(prefix.length);
+      const result = tail.startsWith('. Optional feedback: ') && completionStatus(el, tail.slice('. Optional feedback: '.length));
+      return name + '。' + (teamState(el, summary) ?? summary) + (lead ? '。' + lead + ' 的子智能体' : '') +
+        (result ? '。可选反馈：' + result : tail);
+    }
     return;
   }
 }
@@ -117,6 +132,11 @@ const requestButton = '.node-agent-head[data-agent-preview-trigger]';
 const requestDescription = requestButton + ' + span[hidden][id]';
 const requestLabel = requestButton + ' > .node-agent-request-label';
 const reviewAlert = '.agent-review-message .agent-chat-message p[role="alert"]';
+const reviewSummary = '.agent-review-message .agent-chat-message .agent-review-context';
+const resultName = '.generation-shelf-results button.generation-shelf-result > .generation-shelf-result-name';
+const resultState = '.generation-shelf-results button.generation-shelf-result > .generation-shelf-result-status';
+const assistantNotice = '.agent-chat-message[data-role="assistant"] > .agent-chat-message-bubble > .merlin-chat-md > p:only-child';
+const chatTextControls = [reviewAlert, reviewSummary, resultName, resultState, assistantNotice].join(',');
 
 function cardRequest(text: string, description: Element) {
   const match = /^(Saved for later · )?(Needs your input|Review when ready): (.+)$/s.exec(text);
@@ -127,29 +147,36 @@ function cardRequest(text: string, description: Element) {
   const status = button.getAttribute('aria-label')?.slice(name.length + 3);
   const expected = match[1] ? 'Saved for later' : match[2] === 'Needs your input' ? 'Feedback requested' : 'Ready to look at';
   if (status !== expected && status !== nodeRequest.get(expected)) return;
-  return (match[1] ? '稍后处理 · ' : '') + (match[2] === 'Needs your input' ? '需要你回复：' : '请你评审：') + match[3];
+  const summary = match[2] === 'Review when ready' ? cardCompletionStatus(button, match[3]) : undefined;
+  return (match[1] ? '稍后处理 · ' : '') + (match[2] === 'Needs your input' ? '需要你回复：' : '请你评审：') + (summary ?? match[3]);
 }
 
-// Only the role label, context list heading and draft recovery button are host chrome.
+// Only opt in to host controls and precisely identified system notices.
 // The assistant's author label can be a user-chosen name, including "You".
 export function isAgentChatChrome(element: Element, field: string): boolean {
   if (field === 'aria-label' && element.matches('.generation-shelf-results[role="group"]')) return true;
-  if (field === 'text' && element.matches(reviewAlert)) return true;
+  if (field === 'text' && element.matches(chatTextControls)) return true;
   if (element.matches(resultAction)) return field !== 'text' || element.matches('button.agent-review-link');
   if (field === 'aria-label') return element.matches(userContext);
   if (field === 'title') return element.matches(restoreButton);
   return field === 'text' && element.matches(userAuthor + ',' + restoreButton);
 }
 
-export function translateAgentChat(element: Element, field: string, english: string, node?: Node): string | undefined {
+export function translateAgentChat(element: Element, field: string, english: string, node?: Node,
+  readCanvas?: () => ReadonlyCanvasState): string | undefined {
   const classes = element.classList;
+  if (english === 'Click to review' || english === 'Click to show on canvas' || english.includes(' · Version ')) {
+    const tip = resultTooltip(element, field, english, readCanvas);
+    if (tip) return tip;
+  }
   if (field === 'aria-label' && classes.contains('generation-shelf-results') && english === 'Agent results') return '智能体结果';
   if (element.matches(resultAction)) {
     if (field === 'text' && english === 'View request ↗') return '查看请求 ↗';
     if (field === 'aria-label' || field === 'title' || field === 'data-title-tip') {
       if (english === 'Open reviewed work in Unreal') return '在虚幻编辑器中打开待评审作品';
       const show = /^Show (.+) on canvas$/s.exec(english);
-      if (show) return '在画布上显示“' + show[1] + '”';
+      if (show) return '在画布上显示“' + (resultVersion(element, show[1], readCanvas) ?? show[1]) + '”';
+      if (english === 'Result unavailable' && element.matches('button:disabled')) return '结果不可用';
       const review = /^Review (.+) request$/s.exec(english);
       if (review) return '查看“' + review[1] + '”的请求';
     }
@@ -185,10 +212,29 @@ export function translateAgentChat(element: Element, field: string, english: str
     if (request) return prefix + request;
   }
   if (field === 'text') {
+    if (classes.contains('agent-review-context') && element.matches(reviewSummary)) return completionStatus(element, english);
+    if (classes.contains('generation-shelf-result-name') && element.matches(resultName)) {
+      if (english === 'Result unavailable' && element.parentElement?.matches('button:disabled')) return '结果不可用';
+      return resultVersion(element, english, readCanvas);
+    }
+    if (english === 'Generating…' && element.matches(resultState)) return '正在生成…';
+    if (english.length === 144 && element.matches(assistantNotice) && node === element.firstChild && node === element.lastChild &&
+        copyId(english) === 'eb963f54a856477c') {
+      // Canvas emits this fixed late-result notice as an assistant event.
+      for (let owner = currentFiber<{ event?: { role?: string; text?: string } }>(element); owner; owner = owner.return) {
+        const event = owner.memoizedProps?.event;
+        if (!event) continue;
+        if (event.role === 'assistant' && event.text === english && Object.keys(event).length === 2) {
+          return '这个结果在智能体结束检查后才生成，尚未经过检查。你可以发消息让智能体检查这个结果。';
+        }
+        return;
+      }
+    }
     // Activity entries mix arbitrary tool output with system updates in identical markup.
     if ((classes.contains('agent-status-text') && element.matches('.agent-chat-status > .agent-status > span')) ||
       element.matches('.agent-shelf-person-copy > small,.agent-activity-presence > div > strong + span,.generation-shelf-menu-option:has(.shelf-collaborator-avatar) .ue-menu-detail')) {
-      return element.matches('.agent-shelf-person-copy > small') ? teamState(english) : agentState(english);
+      return element.matches('.agent-shelf-person-copy > small') ? teamState(element, english) :
+        agentState(english) ?? completionStatus(element, english);
     }
     if (classes.contains('agent-shelf-description')) return shelfDescription(element, english);
     if (element.matches('.agent-shelf-tooltip > div > div')) return shelfTooltip(element, english);
