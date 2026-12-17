@@ -1,4 +1,4 @@
-import { copyId } from './copy-id';
+import { copyId, copyKey } from './copy-id';
 import { renderedFiber } from './host-fiber';
 import { translateCardTypeLabel, translateMediaTypeLabel } from './media-details';
 import { nodeKindLabel } from './node-hover';
@@ -53,7 +53,51 @@ function skillStatus(english: string): string | undefined {
   }
 }
 
+const waitForAgentKey = '#63:010c751f5a7a3751';
+const waitForAgent = '请等此智能体及其子智能体完成任务后再关闭。';
+const keepAgentHistory = '稍后可以重新打开此智能体。对话、任务历史和已创建的卡片都会保留。';
+
+function closeAgentDialog(element: Element, field: string, english: string) {
+  // The same confirmation component also closes canvases and graphs. Only the
+  // agent dialog has this action, or the wait notice while the agent is busy.
+  const dialog = element.closest('[role="dialog"][aria-modal="true"]');
+  const title = dialog?.getAttribute('aria-label') ?? '';
+  const name = /^Close (.+)\?$/s.exec(title)?.[1] ?? /^要关闭“(.+)”吗？$/s.exec(title)?.[1];
+  if (!dialog || !name) return;
+  const body = dialog.querySelector(':scope > [data-confirm-body]');
+  const actions = dialog.querySelector(':scope > [data-confirm-actions]');
+  if (!body || !actions) return;
+  const last = actions.lastElementChild?.textContent;
+  const message = body.textContent ?? '';
+  const busy = message === waitForAgent || copyKey(message) === waitForAgentKey;
+  if (!busy && last !== 'Close agent' && last !== '关闭智能体') return;
+  if (english === 'Close ' + name + '?' && ((element === dialog && field === 'aria-label')
+    || (element === dialog.firstElementChild && field === 'text'))) return '要关闭“' + name + '”吗？';
+  if (element === body && field === 'aria-label' && english === 'Message') return '说明';
+  if (field !== 'text') return;
+  if (element === body) {
+    if (busy) return waitForAgent;
+    if (copyKey(english) === '#91:1123f254ab3cac66') return keepAgentHistory;
+    const failed = "Couldn't close " + name + '. ';
+    if (english.startsWith(failed)) return '无法关闭“' + name + '”。' + english.slice(failed.length);
+  }
+  if (element.parentElement === actions && element.matches('button')) {
+    if (english === 'Cancel') return '取消';
+    if (english === 'Close agent') return '关闭智能体';
+  }
+}
+
 export function translatePanelDetails(element: Element, field: string, english: string, node?: Node): string | null | undefined {
+  if (english.startsWith('Close ') || element.matches('[data-confirm-body],[data-confirm-actions] > button')) {
+    const translated = closeAgentDialog(element, field, english);
+    if (translated) return translated;
+  }
+  if (field === 'text' && element.matches('.agent-action-menu > .agent-action-hint')
+    && copyKey(english) === waitForAgentKey) return waitForAgent;
+  if ((field === 'title' || field === 'data-title-tip') && element.matches('.agent-action-menu > button[role="menuitem"]')) {
+    const continueWith = /^Start a new agent that reads (.+)'s conversation and cards first$/s.exec(english);
+    if (continueWith) return '新智能体会先读取“' + continueWith[1] + '”的对话和卡片。';
+  }
   if ((field === 'text' || field === 'title' || field === 'data-title-tip') &&
       element.matches('.merlin-inspector-panel span:is([title],[data-title-tip]):last-child')) {
     const copy = field === 'text' ? null : /^([^\n]+)\n\n\(right-click to copy\)$/.exec(english);
@@ -143,7 +187,7 @@ export function translatePanelDetails(element: Element, field: string, english: 
       if (english.startsWith('Sign in to ')) return '登录 ' + english.slice(11);
     }
     if (element.matches('.agent-detail-shell') && english.endsWith(' details')) return english.slice(0,-8) + '的详情';
-    if (element.matches('.agent-action-menu') && english.startsWith('Manage ')) return '管理 ' + english.slice(7);
+    if (english.startsWith('Manage ') && element.matches('.agent-action-menu,.ue-menu[role="menu"]:has(> div > .agent-action-menu)')) return '管理 ' + english.slice(7);
     if (element.matches('.merlin-skill-attach-remove') && english.startsWith('Detach ')) return '解除挂接：' + english.slice(7);
     if (element.matches('.agent-nav-identity button, .mini-agent-chat-compose [contenteditable="true"]') && english.startsWith('Message ')) return '发消息给 ' + english.slice(8);
     if (element.matches('.mini-agent-chat-compose [role="separator"]') && english.startsWith('Resize Message ')) return '调整给 ' + english.slice(15) + ' 的消息输入框大小';

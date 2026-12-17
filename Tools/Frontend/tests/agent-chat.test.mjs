@@ -13,6 +13,78 @@ const compiled = await build({
 const { localize, dictionary } = await import('data:text/javascript;base64,' + Buffer.from(compiled.outputFiles[0].contents).toString('base64'));
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
+test('close confirmation keeps the agent name and server error, including when the same title closes a canvas', async t => {
+  const { window } = new JSDOM('<main></main>');
+  t.after(() => window.close());
+  const doc = window.document;
+  const name = 'Agent 17 · QA. Close agent?';
+  const original = 'Close ' + name + '?';
+  const makeDialog = (message, action) => {
+    const dialog = doc.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-label', original);
+    dialog.innerHTML = '<div></div><div data-confirm-body="true"></div><div data-confirm-actions="true"><button>Cancel</button></div>';
+    const [heading, body, buttons] = dialog.children;
+    heading.textContent = original;
+    body.textContent = message;
+    if (action) {
+      const button = doc.createElement('button');
+      button.textContent = action;
+      buttons.append(button);
+    }
+    doc.body.append(dialog);
+    return {dialog, heading, body, buttons};
+  };
+  const other = makeDialog('Unsaved canvas', 'Close canvas');
+  const untouched = other.dialog.outerHTML;
+  const stop = localize(doc, dictionary);
+  const agent = makeDialog('You can reopen this agent later. Its conversation, task history and created cards are kept.', 'Close agent');
+  const busy = makeDialog('Wait for this agent and its subagents to finish before closing.');
+  const before = busy.dialog.outerHTML;
+  await tick();
+  for (const {dialog, heading, buttons} of [agent, busy]) {
+    assert.equal(heading.textContent, '要关闭“' + name + '”吗？');
+    assert.equal(dialog.getAttribute('aria-label'), heading.textContent);
+    assert.equal(buttons.firstChild.textContent, '取消');
+  }
+  assert.equal(agent.body.textContent, '稍后可以重新打开此智能体。对话、任务历史和已创建的卡片都会保留。');
+  assert.equal(agent.buttons.lastChild.textContent, '关闭智能体');
+  assert.equal(busy.body.textContent, '请等此智能体及其子智能体完成任务后再关闭。');
+  assert.equal(busy.buttons.childElementCount, 1);
+  assert.equal(other.dialog.outerHTML, untouched);
+  const failure = "Couldn't close " + name + '. Error QA-42: keep me';
+  agent.body.textContent = failure;
+  await tick();
+  assert.equal(agent.body.textContent, '无法关闭“' + name + '”。Error QA-42: keep me');
+  stop();
+  assert.equal(agent.dialog.getAttribute('aria-label'), original);
+  assert.equal(agent.heading.textContent, original);
+  assert.equal(agent.body.textContent, failure);
+  assert.equal(agent.buttons.lastChild.textContent, 'Close agent');
+  assert.equal(busy.dialog.outerHTML, before);
+});
+
+test('the agent action menu and connected welcome controls do not rewrite names or messages', t => {
+  const { window } = new JSDOM(`<div class="ue-menu" role="menu" aria-label="Manage Close agent"><div><div class="agent-action-menu">
+    <button role="menuitem" title="Start a new agent that reads Close agent's conversation and cards first">
+      <span class="ue-menu-label">Continue in new agent</span></button></div></div></div>
+    <li class="agent-welcome-check-row"><button class="ui-btn" aria-label="Manage agent">Manage</button></li>
+    <div class="agent-chat-message">Close agent</div>`);
+  t.after(() => window.close());
+  const doc = window.document;
+  const original = doc.body.innerHTML;
+  const stop = localize(doc, dictionary);
+  assert.equal(doc.querySelector('[role="menu"]').getAttribute('aria-label'), '管理 Close agent');
+  assert.equal(doc.querySelector('button').title, '新智能体会先读取“Close agent”的对话和卡片。');
+  assert.equal(doc.querySelector('.ue-menu-label').textContent, '在新智能体中继续');
+  assert.equal(doc.querySelector('.ui-btn').getAttribute('aria-label'), '管理智能体');
+  assert.equal(doc.querySelector('.ui-btn').textContent, '管理');
+  assert.equal(doc.querySelector('.agent-chat-message').textContent, 'Close agent');
+  stop();
+  assert.equal(doc.body.innerHTML, original);
+});
+
 test('card request labels preserve agent names and summaries when they match a status', () => {
   const dom = new JSDOM(`<div class="node-agent-head-position">
     <button class="node-agent-head" data-agent-preview-trigger="qa"

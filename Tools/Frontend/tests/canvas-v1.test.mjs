@@ -41,6 +41,96 @@ test('setup progress and account state keep executable paths, account names and 
   assert.equal(doc.body.innerHTML, original);
 });
 
+test('agent completion translates the separate reply, sign-in, media and action nodes and restores them', async t => {
+  const { doc, get, flush } = fixture(t, `<section class="setup-flow" aria-label="Connect an agent"><div class="setup-flow-content">
+    <div class="setup-hero"><span class="setup-hero-mark"><span class="setup-hero-done"></span></span>
+      <div class="setup-hero-copy"><h2>You’re connected</h2><span class="setup-hero-status"><span class="setup-dot"></span>GPT-6.3-Astra</span></div></div>
+    <p class="setup-flow-lead"></p>
+    <div class="setup-flow-media" data-connected="true"><div><strong>Media generation is ready</strong>
+      <span>Your agent can make images, video, audio and 3D.</span></div></div>
+    <div class="setup-flow-actions"><button class="ui-btn">Start chatting</button><button class="ui-btn">Set up another agent</button></div>
+    <p class="setup-flow-fine">Change or add agents any time in Settings ▸ Agent.</p>
+  </div></section><div class="agent-chat-message"><p class="setup-flow-lead">Codex replied.</p>Start chatting</div>`);
+  const lead = get('p');
+  lead.append('Codex replied.', ' Signed in with ChatGPT subscription.', ' ', 'Change the model, permissions and effort in the chat at any time.');
+  const original = doc.body.innerHTML;
+  const stop = localize(doc, dictionary);
+  assert.equal(lead.textContent, 'Codex 已回复。 已通过 ChatGPT 订阅登录。 随时可以在对话中更改模型、权限和推理强度。');
+  assert.equal(get('.setup-hero-status').textContent, 'GPT-6.3-Astra');
+  assert.equal(get('strong').textContent, '媒体生成已就绪');
+  assert.equal(get('.setup-flow-media span').textContent, '智能体可以生成图像、视频、音频和三维模型。');
+  assert.equal(get('button').textContent, '开始对话');
+  assert.equal(get('button + button').textContent, '配置其他智能体');
+  assert.equal(get('.setup-flow-fine').textContent, '可以随时在“设置 → 智能体”中更改或添加智能体。');
+  assert.equal(get('.agent-chat-message').textContent, 'Codex replied.Start chatting');
+  stop();
+  assert.equal(doc.body.innerHTML, original);
+  const again = localize(doc, dictionary);
+  lead.firstChild.data = 'Studio 中文 replied.';
+  lead.childNodes[1].data = ' Signed in with Team A · 中文.';
+  get('.setup-hero-status').lastChild.data = 'Ready';
+  get('strong').textContent = 'Media generation isn’t set up';
+  get('.setup-flow-media span').textContent = 'Connect a media provider so your agent can make images, video, audio and 3D.';
+  get('button').textContent = 'Return to provider setup';
+  await flush();
+  assert.equal(lead.firstChild.data, 'Studio 中文 已回复。');
+  assert.equal(lead.childNodes[1].data, ' 已使用 Team A · 中文 登录。');
+  assert.equal(get('.setup-hero-status').textContent, 'Ready');
+  assert.equal(get('strong').textContent, '尚未配置媒体生成');
+  assert.equal(get('.setup-flow-media span').textContent, '连接媒体服务商后，智能体就能生成图像、视频、音频和三维模型。');
+  assert.equal(get('button').textContent, '返回服务商设置');
+  again();
+  assert.equal(lead.firstChild.data, 'Studio 中文 replied.');
+  assert.equal(lead.childNodes[1].data, ' Signed in with Team A · 中文.');
+  assert.equal(get('button').textContent, 'Return to provider setup');
+});
+
+test('connection checks preserve model labels even when they match setup options', t => {
+  const { doc, get } = fixture(t, `<section class="setup-flow"><div class="setup-flow-content">
+    <div class="setup-hero-status">Signed in · Organization login · v2.5</div>
+    <span class="setup-step-title">Local runtime connected</span>
+    <span class="setup-step-title">Models available · ChatGPT subscription</span>
+    <div class="setup-step-detail"><label>Model for your first chat
+      <button role="combobox" class="setup-flow-select" aria-controls="models" aria-label="Model for your first chat" data-value="qa-1">
+        <span><span>API key</span></span></button></label>
+      <p>Open a canvas to test this connection.</p></div>
+    <div class="setup-step-actions"><button class="ui-btn">Send test message</button></div>
+  </div></section><div role="listbox" id="models"><div role="option" data-value="qa-1">API key</div></div>`);
+  const original = doc.body.innerHTML;
+  const stop = localize(doc, dictionary);
+  assert.equal(get('.setup-hero-status').textContent, '已登录 · 组织账号 · v2.5');
+  assert.equal(get('.setup-step-title').textContent, '已连接本地运行环境');
+  assert.equal(get('.setup-step-title + span').textContent, '模型可用 · ChatGPT 订阅');
+  assert.equal(get('label').firstChild.data.trim(), '首次对话使用的模型');
+  assert.equal(get('button').getAttribute('aria-label'), '首次对话使用的模型');
+  assert.equal(get('button').textContent.trim(), 'API key');
+  assert.equal(get('[role="option"]').textContent, 'API key');
+  assert.equal(get('button').dataset.value, 'qa-1');
+  assert.equal(get('p').textContent, '请先打开画布，再测试连接。');
+  assert.equal(get('.ui-btn').textContent, '发送测试消息');
+  stop();
+  assert.equal(doc.body.innerHTML, original);
+});
+
+test('account-only and API checks leave external error details and unrelated content alone', t => {
+  const { doc, get } = fixture(t, `<section class="setup-flow" aria-label="Connect an agent"><div class="setup-flow-content">
+    <p class="setup-flow-lead">Your Epic account can use Unreal Assistant.</p>
+    <div class="setup-failure" role="alert"><p>Codex replied.</p></div>
+    <div class="setup-flow-actions"><button class="ui-btn">Done</button></div>
+    <p class="setup-flow-fine">Keys for Studio A and Lab B work only for text cards, not agents.</p>
+  </div></section><p class="setup-flow-lead">Signed in with API key.</p><button>Start chatting</button>`);
+  const original = doc.body.innerHTML;
+  const stop = localize(doc, dictionary);
+  assert.equal(get('p').textContent, '你的 Epic 账号可以使用 Unreal Assistant。');
+  assert.equal(get('.setup-failure p').textContent, 'Codex replied.');
+  assert.equal(get('button').textContent, '完成');
+  assert.equal(get('.setup-flow-fine').textContent, 'Studio A and Lab B 的密钥仅适用于文本卡片，不能用于智能体。');
+  assert.equal(get('body > p').textContent, 'Signed in with API key.');
+  assert.equal(get('body > button').textContent, 'Start chatting');
+  stop();
+  assert.equal(doc.body.innerHTML, original);
+});
+
 test('catalog and import counters update independently of free-form names and search text', async t => {
   const { doc, get, flush } = fixture(t, `<div class="settings-window-body"><main><div>
     <div id="count">2 of 14 models · 1 ready to use · 2 pinned</div>
@@ -88,6 +178,47 @@ test('dynamic shelf and tab labels preserve a user-created agent called Solo and
   stop();
   assert.equal(get('button').getAttribute('aria-label'), 'Output type: Image');
   assert.equal(get('.canvas-card-deck-action').getAttribute('aria-label'), 'Expand Save 中文 · 12 cards');
+});
+
+test('shelf generation and reserved route choices keep provider names and underlying values', async t => {
+  const { doc, get, flush } = fixture(t, `<div class="generation-shelf-fields"><div class="merlin-param-row">
+    <span class="merlin-param-label">Route</span><div class="merlin-param-control">
+      <button role="combobox" class="custom-select" aria-label="Route" aria-controls="choices" data-value="provider">
+        <span><span>Auto (Team 中文)</span><span>Auto (Team 中文)</span></span></button>
+      <div id="choices" role="listbox" aria-label="Route">
+        <div role="option" id="auto"><span>Auto (Team 中文)</span></div>
+        <div role="option" data-value="provider" aria-selected="true"><span>Auto (Team 中文)</span></div>
+        <div role="option" data-value="order"><span>Route order…</span></div>
+        <div role="option" id="always"><span>Always use Auto (Team 中文) for Image for Studio</span></div>
+        <div role="option" id="order"><span>Route order…</span></div></div>
+    </div></div></div>
+    <button class="generation-shelf-generate" aria-label="Generate Image"><span class="generation-shelf-generate-label">Generate Image</span></button>
+    <div class="agent-chat-message">Generate Image</div>`);
+  get('#auto').dataset.value = '\0auto';
+  get('#always').dataset.value = '\0footer-action-0';
+  get('#order').dataset.value = '\0footer-action-1';
+  const original = doc.body.innerHTML;
+  const stop = localize(doc, dictionary);
+  assert.equal(get('.merlin-param-label').textContent, '路由');
+  assert.equal(get('button').getAttribute('aria-label'), '路由');
+  assert.equal(get('#choices').getAttribute('aria-label'), '路由');
+  assert.equal(get('#auto').textContent, '自动（Team 中文）');
+  assert.equal(get('#auto').dataset.value, '\0auto');
+  assert.equal(get('button').dataset.value, 'provider');
+  assert.equal(get('button span > span + span').textContent, 'Auto (Team 中文)');
+  assert.equal(get('#auto + div').textContent, 'Auto (Team 中文)');
+  assert.equal(get('[data-value="order"]').textContent, 'Route order…');
+  assert.equal(get('#always').textContent, '始终使用 Auto (Team 中文) 运行 Image for Studio');
+  assert.equal(get('#order').textContent, '路由顺序…');
+  const generate = get('.generation-shelf-generate');
+  assert.equal(generate.textContent, '生成图像');
+  assert.equal(generate.getAttribute('aria-label'), '生成图像');
+  assert.equal(get('.agent-chat-message').textContent, 'Generate Image');
+  generate.firstChild.textContent = 'Generate Video';
+  await flush();
+  assert.equal(generate.textContent, '生成视频');
+  stop();
+  assert.equal(doc.body.innerHTML, original.replace('>Generate Image</span>', '>Generate Video</span>'));
 });
 
 test('focused actions and saved layouts with identical labels keep separate identities', t => {

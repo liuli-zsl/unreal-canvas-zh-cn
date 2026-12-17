@@ -5416,7 +5416,45 @@ function skillStatus(english) {
       return "无法加载技能";
   }
 }
+var waitForAgentKey = "#63:010c751f5a7a3751";
+var waitForAgent = "请等此智能体及其子智能体完成任务后再关闭。";
+var keepAgentHistory = "稍后可以重新打开此智能体。对话、任务历史和已创建的卡片都会保留。";
+function closeAgentDialog(element, field, english) {
+  const dialog = element.closest('[role="dialog"][aria-modal="true"]');
+  const title = dialog?.getAttribute("aria-label") ?? "";
+  const name = /^Close (.+)\?$/s.exec(title)?.[1] ?? /^要关闭“(.+)”吗？$/s.exec(title)?.[1];
+  if (!dialog || !name) return;
+  const body = dialog.querySelector(":scope > [data-confirm-body]");
+  const actions2 = dialog.querySelector(":scope > [data-confirm-actions]");
+  if (!body || !actions2) return;
+  const last = actions2.lastElementChild?.textContent;
+  const message = body.textContent ?? "";
+  const busy = message === waitForAgent || copyKey(message) === waitForAgentKey;
+  if (!busy && last !== "Close agent" && last !== "关闭智能体") return;
+  if (english === "Close " + name + "?" && (element === dialog && field === "aria-label" || element === dialog.firstElementChild && field === "text")) return "要关闭“" + name + "”吗？";
+  if (element === body && field === "aria-label" && english === "Message") return "说明";
+  if (field !== "text") return;
+  if (element === body) {
+    if (busy) return waitForAgent;
+    if (copyKey(english) === "#91:1123f254ab3cac66") return keepAgentHistory;
+    const failed = "Couldn't close " + name + ". ";
+    if (english.startsWith(failed)) return "无法关闭“" + name + "”。" + english.slice(failed.length);
+  }
+  if (element.parentElement === actions2 && element.matches("button")) {
+    if (english === "Cancel") return "取消";
+    if (english === "Close agent") return "关闭智能体";
+  }
+}
 function translatePanelDetails(element, field, english, node) {
+  if (english.startsWith("Close ") || element.matches("[data-confirm-body],[data-confirm-actions] > button")) {
+    const translated = closeAgentDialog(element, field, english);
+    if (translated) return translated;
+  }
+  if (field === "text" && element.matches(".agent-action-menu > .agent-action-hint") && copyKey(english) === waitForAgentKey) return waitForAgent;
+  if ((field === "title" || field === "data-title-tip") && element.matches('.agent-action-menu > button[role="menuitem"]')) {
+    const continueWith = /^Start a new agent that reads (.+)'s conversation and cards first$/s.exec(english);
+    if (continueWith) return "新智能体会先读取“" + continueWith[1] + "”的对话和卡片。";
+  }
   if ((field === "text" || field === "title" || field === "data-title-tip") && element.matches(".merlin-inspector-panel span:is([title],[data-title-tip]):last-child")) {
     const copy = field === "text" ? null : /^([^\n]+)\n\n\(right-click to copy\)$/.exec(english);
     const value = field === "text" ? english : copy?.[1];
@@ -5501,7 +5539,7 @@ function translatePanelDetails(element, field, english, node) {
       if (english.startsWith("Sign in to ")) return "登录 " + english.slice(11);
     }
     if (element.matches(".agent-detail-shell") && english.endsWith(" details")) return english.slice(0, -8) + "的详情";
-    if (element.matches(".agent-action-menu") && english.startsWith("Manage ")) return "管理 " + english.slice(7);
+    if (english.startsWith("Manage ") && element.matches('.agent-action-menu,.ue-menu[role="menu"]:has(> div > .agent-action-menu)')) return "管理 " + english.slice(7);
     if (element.matches(".merlin-skill-attach-remove") && english.startsWith("Detach ")) return "解除挂接：" + english.slice(7);
     if (element.matches('.agent-nav-identity button, .mini-agent-chat-compose [contenteditable="true"]') && english.startsWith("Message ")) return "发消息给 " + english.slice(8);
     if (element.matches('.mini-agent-chat-compose [role="separator"]') && english.startsWith("Resize Message ")) return "调整给 " + english.slice(15) + " 的消息输入框大小";
@@ -6229,7 +6267,9 @@ function languageLabel(source) {
   const parts = languages.exec(source);
   if (parts) return (parts[1] === "Match Unreal Editor" ? "跟随虚幻编辑器" : "跟随系统语言") + (parts[2] ? "（" + parts[2] + "）" : "");
 }
+var firstChatModel = '.setup-flow button[role="combobox"]:is([aria-label="Model for your first chat"],[aria-label="首次对话使用的模型"])';
 function setupListEntry(el, source) {
+  if (el.closest(firstChatModel)) return null;
   const language = languageLabel(source);
   const choice = setupChoices.get(source);
   if (!language && !choice) return;
@@ -6237,6 +6277,7 @@ function setupListEntry(el, source) {
   if (!list?.id) return;
   for (const control of el.ownerDocument.querySelectorAll('[role="combobox"][aria-controls]')) {
     if (control.getAttribute("aria-controls") !== list.id) continue;
+    if (control.matches(firstChatModel)) return null;
     if (control.closest(".setup-flow,.model-definition-toolbar")) return choice;
     if (control.closest(".settings-row-value")) return language;
   }
@@ -6309,7 +6350,7 @@ function storage(el, source) {
 function translateV1Settings(el, field, source, node) {
   if (field === "text" && (source.startsWith("Match ") || setupChoices.has(source))) {
     const entry = setupListEntry(el, source);
-    if (entry) return entry;
+    if (entry !== void 0) return entry;
   }
   if ((field === "placeholder" || field === "aria-label") && el.matches(".model-picker-search input")) {
     const category = /^Search (.+) models…$/.exec(source);
@@ -6465,6 +6506,43 @@ function layoutOption(button, source) {
     if (item.id.startsWith("saved:")) return null;
   }
 }
+function shelfRoute(row, el, field, source) {
+  const control = row.querySelector('button.custom-select[role="combobox"]:is([aria-label="Route"],[aria-label="路由"])');
+  if (!control) return;
+  const label2 = el.classList.contains("merlin-param-label");
+  const list = el.closest('[role="listbox"]');
+  const ownsList = !!list?.id && control.getAttribute("aria-controls") === list.id;
+  if (source === "Route" && (label2 && field === "text" || field === "aria-label" && (el === control || el === list && ownsList))) return "路由";
+  if (field === "title" || field === "data-title-tip") {
+    if (label2 && copyKey(source) === "#110:28588b96f36ffe7a") {
+      return "选择运行此模型的服务商。“自动”会按设置中的路由顺序使用首个已连接的服务商。";
+    }
+    const prefix = "The provider that runs ";
+    if (el === control && source.startsWith(prefix) && copyKey(source.slice(-64)) === "#64:c9680d87db279ca6") {
+      return "选择运行“" + source.slice(prefix.length, -64) + "”的服务商。“自动”会按路由顺序使用首个已连接的服务商。";
+    }
+  }
+  if (field !== "text") return;
+  const trigger = el.parentElement?.parentElement === control;
+  const value = ownsList ? el.closest('[role="option"]')?.getAttribute("data-value") : null;
+  if (!trigger && !value) return;
+  if (value === "\0auto" || trigger && !el.previousElementSibling) {
+    if (source === "Auto") return "自动";
+    const auto = /^Auto \((.+)\)$/s.exec(source);
+    if (auto) return "自动（" + auto[1] + "）";
+  }
+  if (value?.startsWith("\0footer-action-")) {
+    if (source === "Route order…") return "路由顺序…";
+    const provider = list?.querySelector('[role="option"][aria-selected="true"]')?.textContent;
+    const prefix = "Always use " + provider + " for ";
+    if (provider && source.startsWith(prefix)) return "始终使用 " + provider + " 运行 " + source.slice(prefix.length);
+    const reset = /^Let Auto choose for (.+)$/s.exec(source);
+    if (reset) return "为“" + reset[1] + "”自动选择服务商";
+    const setup = /^Set up (.+)…$/s.exec(source);
+    if (setup) return "配置 " + setup[1] + "…";
+  }
+  return null;
+}
 function focusedAction(el, field, source, readCanvas) {
   if ((field === "title" || field === "data-title-tip") && el.matches("button.focused-context-action")) {
     const hint = actionHints.get(copyKey(source));
@@ -6490,6 +6568,12 @@ function focusedAction(el, field, source, readCanvas) {
   return name;
 }
 function translateV1Workspace(el, field, source, node, readCanvas) {
+  if (source.startsWith("Generate ") && (field === "aria-label" && el.matches("button.generation-shelf-generate") || field === "text" && el.matches("button.generation-shelf-generate > .generation-shelf-generate-label"))) {
+    const kind = kinds2.get(source.slice(9));
+    if (kind) return "生成" + kind;
+  }
+  const row = el.closest(".generation-shelf-fields > .merlin-param-row:not([data-param-key])");
+  if (row) return shelfRoute(row, el, field, source);
   if (field === "text" && el.matches('.app-shell > div > div[role="dialog"]:is([aria-label="Save this schema?"],[aria-label="保存此定义？"]) > [role="group"] > div > section > div > div > div > div > div')) {
     const summary = /^(Settings it shows|Inputs it takes|Uploads inputs first, as) \((\d+)\)$/.exec(source);
     if (summary) {
@@ -6557,9 +6641,17 @@ function translateV1Workspace(el, field, source, node, readCanvas) {
 
 // src/setup-flow.ts
 var acp = /^(Gemini CLI|Cursor Agent|OpenCode|Antigravity) \(ACP\)$/;
-var agentName = (name) => name === "Custom ACP agent" ? "自定义 ACP 智能体" : name;
+var agentName = (name) => name === "Custom ACP agent" ? "自定义 ACP 智能体" : name === "LLM provider" ? "大语言模型服务商" : name;
+var accountTypes = /* @__PURE__ */ new Map([
+  ["ChatGPT subscription", "ChatGPT 订阅"],
+  ["Subscription sign-in", "订阅账号"],
+  ["API key", "API 密钥"],
+  ["Organization login", "组织账号"]
+]);
+var accountName = (name) => accountTypes.get(name) ?? name;
 function translateSetupFlow(el, field, source) {
-  if (!el.closest(".setup-flow")) return;
+  const flow = el.closest(".setup-flow");
+  if (!flow) return;
   if (field === "aria-label" && el.matches('.setup-progress[role="img"]')) {
     const step = /^Step (\d+) of (\d+)$/.exec(source);
     if (step) return "第 " + step[1] + " 步，共 " + step[2] + " 步";
@@ -6569,6 +6661,22 @@ function translateSetupFlow(el, field, source) {
     if (path) return "自动查找 " + agentName(path[1]);
   }
   if (field !== "text") return;
+  if (el.matches(".setup-flow-content > p.setup-flow-lead")) {
+    const reply = /^(.+) replied\.$/s.exec(source);
+    if (reply) return agentName(reply[1]) + " 已回复。";
+    const account = /^Signed in with (.+)\.$/s.exec(source);
+    if (account) {
+      const type = accountTypes.get(account[1]);
+      if (!type) return "已使用 " + account[1] + " 登录。";
+      return "已通过" + (/^[A-Z]/.test(type) ? " " : "") + type + "登录。";
+    }
+    const epic = /^Your Epic account can use (.+)\.$/s.exec(source);
+    if (epic) return "你的 Epic 账号可以使用 " + agentName(epic[1]) + "。";
+  }
+  if (el.matches(".setup-flow-check > p.setup-flow-fine,.setup-flow-content > p.setup-flow-fine")) {
+    const textOnly = /^Keys for (.+) work only for text cards, not agents\.$/s.exec(source);
+    if (textOnly) return textOnly[1] + " 的密钥仅适用于文本卡片，不能用于智能体。";
+  }
   if (el.matches(".setup-hero-copy h2,.setup-flow-content > h2")) {
     const connect = /^Connect (.+)$/s.exec(source);
     if (connect && source !== "Connect an LLM provider") return "连接 " + agentName(connect[1]);
@@ -6580,15 +6688,19 @@ function translateSetupFlow(el, field, source) {
   if (el.matches(".setup-step-title")) {
     if (source.startsWith("Install ")) return "安装 " + agentName(source.slice(8));
     if (source.startsWith("Get an API key from ")) return "获取 " + source.slice(20) + " 的 API 密钥";
+    if (source.startsWith("Sign in to ")) return "登录 " + agentName(source.slice(11));
+    const models = /^Models available · (.+)$/s.exec(source);
+    if (models) return "模型可用 · " + accountName(models[1]);
   }
   if (el.matches(".setup-step-actions button") && source.startsWith("Open ") && source !== "Open setup guide") {
     return "打开 " + source.slice(5);
   }
   if (el.matches(".setup-hero-status")) {
-    const state = /^(Signed in|Installed · approved|Installed · sign-in required|Installed|Ready) · (.+)$/s.exec(source);
+    if (flow.matches('[aria-label="Connect an agent"],[aria-label="连接智能体"]') && el.closest(".setup-hero")?.querySelector(".setup-hero-done")) return null;
+    const state = /^(Signed in|Installed · approved|Installed · sign-in required|Installed|Ready) · (.+?)( · v[\w.-]+)?$/s.exec(source);
     if (state) {
       const status = state[1] === "Signed in" ? "已登录" : state[1] === "Ready" ? "就绪" : state[1] === "Installed · sign-in required" ? "已安装 · 需要登录" : state[1] === "Installed · approved" ? "已安装 · 已批准" : "已安装";
-      return status + " · " + state[2].replace(/^ChatGPT subscription(?= · |$)/, "ChatGPT 订阅");
+      return status + " · " + (state[1] === "Signed in" ? accountName(state[2]) : state[2]) + (state[3] ?? "");
     }
     const count = /^Connected · (\d+) models?$/.exec(source);
     if (count) return "已连接 · " + count[1] + " 个模型";
@@ -9652,6 +9764,7 @@ var panels_extra_default = [
       "#28:dd7c26530750abc3": "连接本机命令行客户端",
       "Other providers": "其他提供商",
       "#36:b5ba46bd621f379d": "使用企业账号或 API 连接",
+      "#33:75fdc14ebc7ed45a": "使用对话 API 密钥或企业账号登录",
       "#62:3de66a40efe230e4": "沿用提供商原有的账号设置。",
       "Set up previously:": "此前已配置：",
       Connect: "连接",
@@ -12607,6 +12720,7 @@ var panel_details_default = [
     ],
     entries: {
       Messages: "消息",
+      "Continue in new agent": "在新智能体中继续",
       "Rename…": "重命名…",
       "Appearance…": "外观…",
       "Close…": "关闭…",
@@ -12618,6 +12732,13 @@ var panel_details_default = [
       Done: "完成",
       "Agent name": "智能体名称",
       "#32:0499cfe5b98c7d98": "Enter 确认，Esc 放弃。"
+    }
+  },
+  {
+    selector: '.agent-action-menu > button[role="menuitem"]',
+    fields: ["title", "data-title-tip"],
+    entries: {
+      "#56:7550f3fd26bdb409": "请先给此智能体发送一条消息，才能在新智能体中继续。"
     }
   },
   {
@@ -13112,7 +13233,21 @@ var canvas_1_default = [
     ],
     entries: {
       "#51:266c116b0445838f": "在画布上生成图像、视频、音频和三维模型。",
+      "#62:3359d4592a834552": "已连接。可以在画布上生成图像、视频、音频和三维模型。",
+      "#34:03b25d0b4ed0fc6f": "已连接。使用画布时遇到问题，可以问我。",
       "#71:dc8198e84a210465": "通过 Claude Code、Codex 或大语言模型服务商获得画布操作帮助。"
+    }
+  },
+  {
+    selector: ".agent-welcome-check-row > button.ui-btn",
+    fields: [
+      "text",
+      "aria-label"
+    ],
+    entries: {
+      Manage: "管理",
+      "Manage model provider": "管理模型服务商",
+      "Manage agent": "管理智能体"
     }
   },
   {
@@ -13873,6 +14008,7 @@ var v1_setup_flow_default = [
       "#49:a1eb67fa7d262e06": "获取接入帮助（需要智能体）",
       "One last check": "最后一步检查",
       "You’re connected": "已连接",
+      "Checking your connection": "正在检查连接",
       "Checking your account": "正在检查账号",
       "Sending a test message": "正在发送测试消息",
       "Want help on the canvas?": "需要智能体协助创作吗？"
@@ -13915,6 +14051,7 @@ var v1_setup_flow_default = [
       "Uses its CLI on this computer": "使用本机的命令行工具",
       "Uses an ACP CLI on this computer": "使用本机兼容 ACP 的命令行工具",
       "#51:ad7ce1b4fb0dba1a": "在本机运行兼容 ACP 的命令行工具",
+      "#45:81e04415c2ab1b9d": "在 Epic 内网使用你的 Epic 账号",
       "API-based, with a key or account": "通过 API 连接，使用密钥或账号",
       "Image, video, audio, 3D and text": "图像、视频、音频、三维和文本",
       "Image and video": "图像和视频",
@@ -13942,6 +14079,9 @@ var v1_setup_flow_default = [
       "Signed in": "已登录",
       "Checking installation and sign-in…": "正在检查安装和登录状态…",
       "Checking the agent…": "正在检查智能体…",
+      "Connecting and loading models…": "正在连接并加载模型…",
+      "Checking your Epic account…": "正在检查你的 Epic 账号…",
+      "Waiting for a reply…": "正在等待回复…",
       "Installed · approved": "已安装 · 已批准",
       "Installed · approval required": "已安装 · 需要批准",
       "Installed · sign-in required": "已安装 · 需要登录",
@@ -13965,6 +14105,7 @@ var v1_setup_flow_default = [
       Loading: "正在加载",
       "Executable path": "可执行文件路径",
       "Chat context": "对话上下文",
+      "Model for your first chat": "首次对话使用的模型",
       "Custom ACP command": "自定义 ACP 命令",
       "Custom ACP arguments": "自定义 ACP 启动参数",
       "Copy command": "复制命令",
@@ -13983,6 +14124,7 @@ var v1_setup_flow_default = [
       "current step": "当前步骤",
       "not started": "未开始",
       "in progress": "进行中",
+      failed: "失败",
       completed: "已完成",
       complete: "已完成"
     }
@@ -14011,6 +14153,10 @@ var v1_setup_flow_default = [
       "Definition type": "定义类型",
       "ComfyUI server URL": "ComfyUI 服务地址",
       "Check your account": "检查账号",
+      "Local runtime connected": "已连接本地运行环境",
+      "Provider configuration loaded": "已加载服务商配置",
+      "Models available": "模型可用",
+      "Model for your first chat": "首次对话使用的模型",
       "Get a reply": "获取回复",
       "#38:f375d3950d6d775c": "使用已保存的密钥或粘贴新密钥"
     }
@@ -14037,6 +14183,7 @@ var v1_setup_flow_default = [
       "Waiting for sign-in…": "等待登录…",
       "I’ve signed in · Check again": "已登录，重新检查",
       "Check my account": "检查我的账号",
+      "Send test message": "发送测试消息",
       "Add another provider": "添加其他服务商",
       "Set up as my canvas agent": "设为我的画布智能体",
       "Paste or import JSON…": "粘贴或导入 JSON…",
@@ -14044,6 +14191,73 @@ var v1_setup_flow_default = [
       "Set up agents": "配置智能体",
       "Check and add": "检查并添加",
       "Save and continue": "保存并继续"
+    }
+  },
+  {
+    selector: ".setup-flow .setup-flow-actions > button.ui-btn",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Start chatting": "开始对话",
+      "Set up another agent": "配置其他智能体",
+      "Return to provider setup": "返回服务商设置",
+      "Return to canvas": "返回画布",
+      Done: "完成"
+    }
+  },
+  {
+    selector: ".setup-flow .setup-flow-media > div > strong",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "Media generation is ready": "媒体生成已就绪",
+      "Media generation isn’t set up": "尚未配置媒体生成",
+      "Want help on the canvas?": "需要智能体协助创作吗？"
+    }
+  },
+  {
+    selector: ".setup-flow .setup-flow-media > div > span",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "#48:1a9eeb28d99a1f54": "智能体可以生成图像、视频、音频和三维模型。",
+      "#76:2f4e2fc6b4ea2ce8": "连接媒体服务商后，智能体就能生成图像、视频、音频和三维模型。",
+      "#88:3701d5d403f8c550": "此密钥也能用于画布智能体，协助你搭建节点图、工具和工作流。",
+      "#94:b44281b6bf4d06b4": "现在就可以在画布上生成内容，也可以连接智能体，协助你搭建节点图、工具和工作流。"
+    }
+  },
+  {
+    selector: ".setup-flow .setup-step-detail > p",
+    fields: [
+      "text"
+    ],
+    entries: {
+      "#78:4378589eb9b90300": "在 Epic 内网中，前往“设置 → 服务商”，使用你的 Epic 账号登录。",
+      "#52:a886b6a1b178f8ff": "不会发送消息，也不会更改画布。",
+      "#115:54b649fcce762456": "会通过你的服务商账号发送一条简短消息，可能会消耗账号额度。画布不会更改。",
+      "#38:e9ed0b37be8c0b45": "请先打开画布，再测试连接。"
+    }
+  },
+  {
+    selector: '.setup-flow .setup-failure[role="alert"] > p,.setup-flow .setup-flow-notice[role="alert"],.setup-flow .setup-flow-notice[role="alert"] > p,.setup-flow .setup-flow-error[role="alert"]',
+    fields: [
+      "text"
+    ],
+    entries: {
+      "#57:0feb5acc64888fac": "画布仍在加载，请稍后再开始对话。",
+      "#71:d897ec16eb521433": "服务商没有返回模型。请检查服务商配置后重试。",
+      "#59:c8cc001e882c7df7": "请选择可用模型，然后重新检查连接。",
+      "#56:9b43561d3c659c06": "本地连接已关闭，请重新检查连接。",
+      "#92:8bf5b02d11a4ee80": "智能体已回复，但未能初始化与 Canvas 的连接。请重新检查连接。",
+      "#64:d1fd10d6d81fdbd0": "未收到服务商的回复。请检查登录状态后重试。",
+      "#99:f0dea8bee6aec43b": "当前凭据下没有可供智能体使用的对话模型。请检查上方的凭据后重试。",
+      "#93:9bc49a67a3d41f94": "尚未配置对话凭据，智能体暂时无法使用模型。请先在上方配置凭据，再重新检查。",
+      "#63:5c94700a2f134ee7": "Codex 没有返回模型。请运行 codex login 后重试。",
+      "#84:7c93e750fef0a375": "无法检查本地智能体的状态。请重启更新后的 Unreal Canvas 服务器。",
+      "#71:645b5f968b751105": "本地智能体不可用。请重启更新后的 Unreal Canvas 服务器。"
     }
   },
   {
@@ -14095,6 +14309,8 @@ var v1_setup_flow_default = [
     entries: {
       "#69:989961d5f2ff1cfc": "可以使用已有的智能体，沿用其登录状态和设置。",
       "#36:783478fc684d81cb": "正在查找本机智能体…",
+      "#47:d34d5d4923ab8510": "请检查服务器连接，以便查找此智能体。",
+      "Loading providers…": "正在加载服务商…",
       "#41:55585985d9a9339e": "加载可用模型，此步骤不会发送消息。",
       "#41:b6e83239e246093d": "按照设置指南完成安装，然后重新检查。",
       "#62:a5e2687db0a366aa": "在终端中运行它并使用你的账号登录。",
@@ -14105,9 +14321,8 @@ var v1_setup_flow_default = [
       "#53:037bad3d6beeae7c": "当前安装环境未配置大语言模型服务商。",
       "#138:89fdbf94c68b0329": "此步骤只加载服务商的模型，不发送消息。这类智能体仅能使用 Unreal Canvas 工具，无法使用终端、文件和网络工具。",
       "#83:f0da022da370fbf9": "在“帮助 → 连接智能体”中为外部 MCP 客户端提供 Unreal Canvas 工具。",
-      "#52:a886b6a1b178f8ff": "不会发送消息，也不会更改画布。",
-      "#115:54b649fcce762456": "会通过你的服务商账号发送一条简短消息，可能会消耗账号额度。画布不会更改。",
       "#65:e76153599ac279b2": "随时可以在对话中更改模型、权限和推理强度。",
+      "#50:5d3ace1d52bfde6d": "可以随时在“设置 → 智能体”中更改或添加智能体。",
       "#279:1c63e1a2897142bb": "还会加载你的 Claude Code 用户设置、钩子、权限规则、插件、技能、命令和 CLAUDE.md，以及你为所有工程添加的 MCP 服务（--scope user）和插件提供的 MCP 服务。Claude Code 的文件和终端工具只能读取你的 Claude 目录，不能更改其中的内容。",
       "#110:7c6eb6384c07c37c": "使用你的完整 Codex 配置，包括设置、MCP 服务、插件、钩子、规则、记忆、AGENTS.md 和技能。",
       "#56:43fc03253ed05954": "请输入自定义 ACP 智能体的命令或完整路径。",
@@ -15192,7 +15407,7 @@ var dictionary = [
 var manifest_default = {
   id: "unreal-canvas-zh-cn",
   name: "Unreal Canvas 简体中文",
-  version: "0.2.16",
+  version: "0.2.17",
   apiVersion: 1,
   namespaces: [
     "canvaszh"

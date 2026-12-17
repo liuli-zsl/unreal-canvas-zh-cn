@@ -200,6 +200,7 @@
     ],
     "entries": {
       "Messages": "消息",
+      "Continue in new agent": "在新智能体中继续",
       "Rename…": "重命名…",
       "Appearance…": "外观…",
       "Close…": "关闭…",
@@ -211,6 +212,13 @@
       "Done": "完成",
       "Agent name": "智能体名称",
       "#32:0499cfe5b98c7d98": "Enter 确认，Esc 放弃。"
+    }
+  },
+  {
+    "selector": ".agent-action-menu > button[role=\"menuitem\"]",
+    "fields": ["title", "data-title-tip"],
+    "entries": {
+      "#56:7550f3fd26bdb409": "请先给此智能体发送一条消息，才能在新智能体中继续。"
     }
   },
   {

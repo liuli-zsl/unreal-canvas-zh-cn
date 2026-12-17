@@ -77,6 +77,48 @@ function layoutOption(button: Element, source: string) {
   }
 }
 
+function shelfRoute(row: Element, el: Element, field: string, source: string) {
+  const control = row.querySelector('button.custom-select[role="combobox"]:is([aria-label="Route"],[aria-label="路由"])');
+  if (!control) return;
+  const label = el.classList.contains('merlin-param-label');
+  const list = el.closest('[role="listbox"]');
+  const ownsList = !!list?.id && control.getAttribute('aria-controls') === list.id;
+  if (source === 'Route' && ((label && field === 'text') ||
+    (field === 'aria-label' && (el === control || (el === list && ownsList))))) return '路由';
+  if (field === 'title' || field === 'data-title-tip') {
+    if (label && copyKey(source) === '#110:28588b96f36ffe7a') {
+      return '选择运行此模型的服务商。“自动”会按设置中的路由顺序使用首个已连接的服务商。';
+    }
+    const prefix = 'The provider that runs ';
+    if (el === control && source.startsWith(prefix) && copyKey(source.slice(-64)) === '#64:c9680d87db279ca6') {
+      return '选择运行“' + source.slice(prefix.length, -64) + '”的服务商。“自动”会按路由顺序使用首个已连接的服务商。';
+    }
+  }
+  if (field !== 'text') return;
+  // The trigger renders a sizing copy of every choice, with Auto first. In the
+  // open list, only reserved values identify Auto and the footer actions.
+  const trigger = el.parentElement?.parentElement === control;
+  const value = ownsList ? el.closest('[role="option"]')?.getAttribute('data-value') : null;
+  if (!trigger && !value) return;
+  if (value === '\0auto' || (trigger && !el.previousElementSibling)) {
+    if (source === 'Auto') return '自动';
+    const auto = /^Auto \((.+)\)$/s.exec(source);
+    if (auto) return '自动（' + auto[1] + '）';
+  }
+  if (value?.startsWith('\0footer-action-')) {
+    if (source === 'Route order…') return '路由顺序…';
+    // Either name can contain " for ". Match the selected provider before splitting.
+    const provider = list?.querySelector('[role="option"][aria-selected="true"]')?.textContent;
+    const prefix = 'Always use ' + provider + ' for ';
+    if (provider && source.startsWith(prefix)) return '始终使用 ' + provider + ' 运行 ' + source.slice(prefix.length);
+    const reset = /^Let Auto choose for (.+)$/s.exec(source);
+    if (reset) return '为“' + reset[1] + '”自动选择服务商';
+    const setup = /^Set up (.+)…$/s.exec(source);
+    if (setup) return '配置 ' + setup[1] + '…';
+  }
+  return null;
+}
+
 function focusedAction(el: Element, field: string, source: string, readCanvas?: () => ReadonlyCanvasState) {
   if ((field === 'title' || field === 'data-title-tip') && el.matches('button.focused-context-action')) {
     const hint = actionHints.get(copyKey(source));
@@ -107,6 +149,13 @@ function focusedAction(el: Element, field: string, source: string, readCanvas?: 
 
 export function translateV1Workspace(el: Element, field: string, source: string, node: Node,
   readCanvas?: () => ReadonlyCanvasState): string | null | undefined {
+  if (source.startsWith('Generate ') && ((field === 'aria-label' && el.matches('button.generation-shelf-generate'))
+    || (field === 'text' && el.matches('button.generation-shelf-generate > .generation-shelf-generate-label')))) {
+    const kind = kinds.get(source.slice(9));
+    if (kind) return '生成' + kind;
+  }
+  const row = el.closest('.generation-shelf-fields > .merlin-param-row:not([data-param-key])');
+  if (row) return shelfRoute(row, el, field, source);
   if (field === 'text' && el.matches('.app-shell > div > div[role="dialog"]:is([aria-label="Save this schema?"],[aria-label="保存此定义？"]) > [role="group"] > div > section > div > div > div > div > div')) {
     const summary = /^(Settings it shows|Inputs it takes|Uploads inputs first, as) \((\d+)\)$/.exec(source);
     if (summary) {

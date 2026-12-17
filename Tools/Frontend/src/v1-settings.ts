@@ -38,7 +38,11 @@ function languageLabel(source: string) {
     (parts[2] ? '（' + parts[2] + '）' : '');
 }
 
+const firstChatModel = '.setup-flow button[role="combobox"]:is([aria-label="Model for your first chat"],[aria-label="首次对话使用的模型"])';
+
 function setupListEntry(el: Element, source: string) {
+  // The setup wizard uses the same combobox for fixed choices and arbitrary model names.
+  if (el.closest(firstChatModel)) return null;
   const language = languageLabel(source);
   const choice = setupChoices.get(source);
   if (!language && !choice) return;
@@ -47,6 +51,7 @@ function setupListEntry(el: Element, source: string) {
   // Only touch a detached option if its owner is one of the system pickers.
   for (const control of el.ownerDocument.querySelectorAll('[role="combobox"][aria-controls]')) {
     if (control.getAttribute('aria-controls') !== list.id) continue;
+    if (control.matches(firstChatModel)) return null;
     if (control.closest('.setup-flow,.model-definition-toolbar')) return choice;
     if (control.closest('.settings-row-value')) return language;
   }
@@ -127,7 +132,7 @@ function storage(el: Element, source: string) {
 export function translateV1Settings(el: Element, field: string, source: string, node: Node): string | null | undefined {
   if (field === 'text' && (source.startsWith('Match ') || setupChoices.has(source))) {
     const entry = setupListEntry(el, source);
-    if (entry) return entry;
+    if (entry !== undefined) return entry;
   }
   if ((field === 'placeholder' || field === 'aria-label') && el.matches('.model-picker-search input')) {
     const category = /^Search (.+) models…$/.exec(source);

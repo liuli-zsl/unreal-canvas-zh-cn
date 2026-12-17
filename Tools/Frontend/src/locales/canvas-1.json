@@ -139,7 +139,21 @@
     ],
     "entries": {
       "#51:266c116b0445838f": "在画布上生成图像、视频、音频和三维模型。",
+      "#62:3359d4592a834552": "已连接。可以在画布上生成图像、视频、音频和三维模型。",
+      "#34:03b25d0b4ed0fc6f": "已连接。使用画布时遇到问题，可以问我。",
       "#71:dc8198e84a210465": "通过 Claude Code、Codex 或大语言模型服务商获得画布操作帮助。"
+    }
+  },
+  {
+    "selector": ".agent-welcome-check-row > button.ui-btn",
+    "fields": [
+      "text",
+      "aria-label"
+    ],
+    "entries": {
+      "Manage": "管理",
+      "Manage model provider": "管理模型服务商",
+      "Manage agent": "管理智能体"
     }
   },
   {
